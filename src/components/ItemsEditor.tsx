@@ -113,13 +113,24 @@ export function ItemsEditor({
     return m;
   }, [items]);
 
+  const [savedAt, setSavedAt] = useState<Date | null>(null);
   const run = (fn: () => Promise<{ error?: string; data?: ItemFields[] }>) =>
     start(async () => {
       setError(null);
       const r = await fn();
       if (r.error) setError(r.error);
-      else if (r.data) setItems(r.data);
+      else {
+        if (r.data) setItems(r.data);
+        setSavedAt(new Date());
+      }
     });
+  // Save button: finishes the field being typed in (fields save when you leave them),
+  // then confirms once nothing is still saving.
+  const saveNow = () => {
+    const el = document.activeElement as HTMLElement | null;
+    if (el && el !== document.body) el.blur();
+    setTimeout(() => setSavedAt((d) => (error ? d : new Date())), 150);
+  };
   const save = (id: string, patch: RowPatch) => run(() => builderUpdate(table, parentId, id, patch, back));
   const reorder = (o: Order) => {
     // optimistic: show the new order straight away
@@ -510,6 +521,28 @@ export function ItemsEditor({
       <p className="mt-2 text-xs text-muted">
         Click a line to edit it. Hover for the tick box (superset, save as block) and drag handle. <a href="/coach/library/schemes" className="underline">Loading schemes</a>
       </p>
+
+      {/* Every change saves as you go; this makes it visible and saves the field you're typing in. */}
+      <div className="sticky bottom-3 z-20 mt-4 flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface/95 px-4 py-2.5 shadow-lg backdrop-blur">
+        <p className={`text-sm font-bold ${error ? "text-brand" : busy ? "text-muted" : "text-ok"}`} aria-live="polite">
+          {busy
+            ? "Saving…"
+            : error
+              ? "Not saved: see the message above"
+              : savedAt
+                ? `✓ All changes saved · ${savedAt.toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" })}`
+                : "✓ Changes save automatically"}
+        </p>
+        <button
+          type="button"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={saveNow}
+          disabled={busy}
+          className="min-h-10 shrink-0 rounded-xl bg-brand px-5 text-sm font-black text-white disabled:opacity-60"
+        >
+          {busy ? "Saving…" : "Save"}
+        </button>
+      </div>
     </div>
   );
 }
