@@ -227,10 +227,16 @@ describe("assignment and dated workouts (031)", () => {
     );
     expect(coachView.rows).toEqual([{ title: "Alice lower" }]);
   });
-  it("clients can't create or edit workouts", async () => {
+  it("clients can't create workouts outside their own two-week window (060)", async () => {
+    // 060 lets clients add their own sessions, but only from 14 days back to tomorrow.
     await expect(
       asUser(db, alice, () =>
-        q(`insert into workouts (athlete_id, workout_date, title) values ($1, '2026-12-01', 'Mine')`, [alice]),
+        q(`insert into workouts (athlete_id, workout_date, title) values ($1, '2030-01-01', 'Mine')`, [alice]),
+      ),
+    ).rejects.toThrow(/row-level security/);
+    await expect(
+      asUser(db, alice, () =>
+        q(`insert into workouts (athlete_id, workout_date, title) values ($1, sydney_today(), 'Not mine')`, [bob]),
       ),
     ).rejects.toThrow(/row-level security/);
   });

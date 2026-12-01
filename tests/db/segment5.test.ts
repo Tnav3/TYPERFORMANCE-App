@@ -238,7 +238,7 @@ describe("test categories + Wingate (migration 011)", () => {
       { mode: "field", category: "conditioning", n: 5 },
       { mode: "field", category: "power", n: 5 },
       { mode: "field", category: "strength", n: 4 },
-      { mode: "forcedecks", category: null, n: 6 },
+      { mode: "forcedecks", category: null, n: 27 }, // 6 here + 21 in migration 101
     ]);
   });
   it("categories are limited to the three groups", async () => {
@@ -258,7 +258,7 @@ describe("test names (migration 012)", () => {
         .replace(/[()\-,]/g, " ")
         .split(/\s+/)
         .filter(Boolean)) {
-        if (/^\d/.test(word) || word === "s") continue; // 3RM, 5, 30 s
+        if (/^\d/.test(word) || word === "s" || word === "and") continue; // 3RM, 5, 30 s, "Land and Hold"
         expect(word[0], `${name}: "${word}"`).toBe(word[0].toUpperCase());
       }
     }

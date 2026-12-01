@@ -35,6 +35,11 @@ describe("builder speed-ups (046–047)", () => {
   });
 
   it("shift_assignment moves only unlogged workouts from the given date", async () => {
+    // Dates near today: logging is locked for weeks older than 4 (migration 002).
+    const iso = (d: Date) => d.toISOString().slice(0, 10);
+    const now = new Date(`${new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Sydney" })}T00:00:00Z`);
+    const monday = new Date(now.getTime() - ((now.getUTCDay() + 6) % 7) * 86400000);
+    const plus = (n: number) => iso(new Date(monday.getTime() + n * 86400000));
     const ids = await asUser(db, coach, async () => {
       const p = await q(`insert into programs (name, weeks) values ('Block', 1) returning id`);
       const pid = p.rows[0].id;
@@ -42,17 +47,17 @@ describe("builder speed-ups (046–047)", () => {
         const day = await q(`insert into program_days (program_id, week_no, day_no) values ($1, 1, $2) returning id`, [pid, d]);
         await q(`insert into program_items (day_id, position, kind, title, block, slot) values ($1, 1, 'text', 'Go', 'A', 1)`, [day.rows[0].id]);
       }
-      await q(`select assign_program($1, $2, null, '2026-11-02')`, [pid, alice]);
+      await q(`select assign_program($1, $2, null, $3)`, [pid, alice, plus(0)]);
       const a = await q(`select id from assignments where athlete_id = $1`, [alice]);
       return { a: a.rows[0].id as string };
     });
     // Alice logs Monday's workout
-    const mon = await q(`select id from workouts where athlete_id = $1 and workout_date = '2026-11-02'`, [alice]);
-    await asUser(db, alice, () => q(`insert into workout_logs (workout_id, workout_date) values ($1, '2026-11-02')`, [mon.rows[0].id]));
-    const n = await asUser(db, coach, () => q(`select shift_assignment($1, 7, '2026-11-01') n`, [ids.a]));
+    const mon = await q(`select id from workouts where athlete_id = $1 and workout_date = $2`, [alice, plus(0)]);
+    await asUser(db, alice, () => q(`insert into workout_logs (workout_id, workout_date) values ($1, $2)`, [mon.rows[0].id, plus(0)]));
+    const n = await asUser(db, coach, () => q(`select shift_assignment($1, 7, $2) n`, [ids.a, plus(-1)]));
     expect(n.rows[0].n).toBe(2);
     const dates = await q(`select workout_date::text d from workouts where athlete_id = $1 order by 1`, [alice]);
-    expect(dates.rows.map((r) => r.d)).toEqual(["2026-11-02", "2026-11-11", "2026-11-13"]);
-    await expect(asUser(db, alice, () => q(`select shift_assignment($1, 7, '2026-11-01')`, [ids.a]))).rejects.toThrow(/Coach only/);
+    expect(dates.rows.map((r) => r.d)).toEqual([plus(0), plus(9), plus(11)]);
+    await expect(asUser(db, alice, () => q(`select shift_assignment($1, 7, $2)`, [ids.a, plus(-1)]))).rejects.toThrow(/Coach only/);
   });
 });
