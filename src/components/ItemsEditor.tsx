@@ -576,7 +576,7 @@ function Row({
   };
   const text = i.kind === "text";
   const rx = text ? "" : summary(i);
-  const extra = [i.rest_sec ? `rest ${formatRest(i.rest_sec)}` : null, i.tempo ? `tempo ${i.tempo}` : null].filter(Boolean).join(" · ");
+  const extra = [i.is_test ? "TEST SET" : null, i.rest_sec ? `rest ${formatRest(i.rest_sec)}` : null, i.tempo ? `tempo ${i.tempo}` : null].filter(Boolean).join(" · ");
 
   return (
     <div {...dropProps} className={`group rounded-xl border bg-surface transition-colors ${checked ? "border-brand" : open ? "border-line" : "border-transparent hover:border-line"} ${dragging ? "opacity-40" : ""}`}>
@@ -664,6 +664,10 @@ function Row({
                 <label className="text-[11px] text-muted">Tempo<input defaultValue={i.tempo ?? ""} onBlur={blur("tempo", i.tempo ?? "")} onKeyDown={enter} placeholder="31X1" className={box} /></label>
               </div>
               <input defaultValue={i.notes ?? ""} onBlur={blur("notes", i.notes ?? "")} onKeyDown={enter} placeholder="Coaching note the client sees" className={box} aria-label="Notes" />
+              <label className="flex items-center gap-2 text-xs">
+                <input type="checkbox" defaultChecked={!!i.is_test} onChange={(e) => onSave({ is_test: e.target.checked })} className="size-4 accent-[var(--color-brand)]" />
+                <span><b>Testing set</b>: the client&apos;s best set here updates their e1RM (barbell lifts). Other sets never do.</span>
+              </label>
               <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface-2 p-2">
                 <span className="text-xs font-bold">Loading scheme</span>
                 <select

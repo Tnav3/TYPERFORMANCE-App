@@ -264,7 +264,7 @@ export async function setBlockLength(fd: FormData) {
   const src = ws!.filter((w) => w.workout_date >= lastMon);
   const { data: items, error: iErr } = await supabase
     .from("workout_items")
-    .select("workout_id, position, kind, exercise_id, block, slot, sets, reps, load_type, percent, rpe, load_kg, tempo, rest_sec, title, notes, block_title, velocity, fields, set_plan")
+    .select("workout_id, position, kind, exercise_id, block, slot, sets, reps, load_type, percent, rpe, load_kg, tempo, rest_sec, title, notes, block_title, velocity, fields, set_plan, is_test, circuit")
     .in("workout_id", src.map((w) => w.id));
   if (iErr) go(back, friendly(iErr.message));
   for (let k = 1; k <= weeks - current; k++) {

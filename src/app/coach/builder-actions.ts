@@ -61,6 +61,7 @@ export interface RowPatch {
   notes?: string;
   fields?: string[];
   block_title?: string | null;
+  is_test?: boolean;
 }
 
 function toRow(p: RowPatch): Res<Record<string, unknown>> {
@@ -111,6 +112,7 @@ function toRow(p: RowPatch): Res<Record<string, unknown>> {
   }
   if (p.notes !== undefined) row.notes = p.notes.trim().slice(0, 2000) || null;
   if (p.title !== undefined) row.title = p.title?.trim().slice(0, 80) || null;
+  if (p.is_test !== undefined) row.is_test = !!p.is_test;
   if (p.block_title !== undefined) row.block_title = p.block_title?.trim().slice(0, 60) || null;
   // Typing sets/reps/load by hand replaces any loading-scheme plan on this line
   if (p.sets !== undefined || p.reps !== undefined || p.load_type !== undefined) row.set_plan = null;
@@ -409,7 +411,7 @@ export async function builderApplyWeeks(
   return { data: { weeks: done } };
 }
 
-const BLOCK_COLS = ["kind", "exercise_id", "sets", "reps", "load_type", "percent", "rpe", "load_kg", "velocity", "tempo", "rest_sec", "title", "notes", "block_title", "fields", "set_plan"] as const;
+const BLOCK_COLS = ["kind", "exercise_id", "sets", "reps", "load_type", "percent", "rpe", "load_kg", "velocity", "tempo", "rest_sec", "title", "notes", "block_title", "fields", "set_plan", "is_test", "circuit"] as const;
 
 export async function listSavedBlocks(): Promise<Res<{ id: string; name: string; count: number }[]>> {
   const supabase = await coachOnly();

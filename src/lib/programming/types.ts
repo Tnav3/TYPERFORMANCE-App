@@ -109,10 +109,26 @@ export interface ItemFields {
   velocity?: number | string | null;
   fields?: string[] | null;
   set_plan?: SetTarget[] | null;
+  /** Testing set: the client's best set here updates their e1RM. */
+  is_test?: boolean;
+  /** On the first line of a block: run the block as a circuit. */
+  circuit?: Circuit | null;
+}
+
+export type CircuitMode = "rounds" | "amrap" | "emom" | "interval";
+export interface Circuit {
+  mode: CircuitMode;
+  /** rounds / emom / interval: how many rounds */
+  rounds?: number | null;
+  /** amrap / emom: total minutes */
+  minutes?: number | null;
+  /** interval: work and rest per station */
+  work_sec?: number | null;
+  rest_sec?: number | null;
 }
 
 export const ITEM_COLUMNS =
-  "id, position, kind, exercise_id, block, slot, sets, reps, load_type, percent, rpe, load_kg, tempo, rest_sec, title, notes, block_title, velocity, fields, set_plan";
+  "id, position, kind, exercise_id, block, slot, sets, reps, load_type, percent, rpe, load_kg, tempo, rest_sec, title, notes, block_title, velocity, fields, set_plan, is_test, circuit";
 
 /** One planned set: reps text plus optional % (p), RPE (e) or kg (k). */
 export interface SetTarget {

@@ -139,6 +139,7 @@ export async function loadLoggerData(supabase: SupabaseClient, workoutId: string
           id: it.id, kind: "text", label, name: it.title ?? "Notes", exerciseId: null, rx: "", meta: "",
           notes: it.notes, cues: null, myNote: null, videoUrl: null, loadChip: null, warn: null, prev: null,
           fields: [], restSec: null, sets: [], comment: il?.comment ?? "", done: !!il?.done, swap: null, plannedId: null, category: null,
+          isTest: false, canTest: false,
         };
       const tested = baseFor(ex.lift_key, liftMap, latest);
       // An old e1RM (client back on a lift after a break): cautious estimate + build to an RPE top set.
@@ -182,7 +183,7 @@ export async function loadLoggerData(supabase: SupabaseClient, workoutId: string
         loadChip: load ? `${load.addedToBodyweight ? "+" : "~"}${suggestedDisplayWeight(load.kg, units)} ${units.weight_unit}${stale ? " (est.)" : ""}` : null,
         warn:
           stale && maxDate
-            ? `Your last max here was ${weeksSince(maxDate, todayISO())} weeks ago, so these loads are a cautious estimate. Build up to a top set at RPE 8 today and log its RPE: your max updates from it.`
+            ? `Your last max here was ${weeksSince(maxDate, todayISO())} weeks ago, so these loads are a cautious estimate. Build up to a top set at RPE 8, log its RPE and tick "Count as my test" to update your max.`
             : it.load_type === "percent" && !base && swapped
             ? "Swapped exercise: pick a weight that feels as hard as planned."
             : it.load_type === "percent" && !base
@@ -196,6 +197,8 @@ export async function loadLoggerData(supabase: SupabaseClient, workoutId: string
           : null,
         fields: fields.map((f) => ({ key: f, unit: unitLabel(f, units, ex.measure === "bodyweight" || !!load?.addedToBodyweight) })),
         restSec: it.rest_sec,
+        isTest: !!it.is_test && lk?.kind === "barbell",
+        canTest: stale && lk?.kind === "barbell" && !it.is_test,
         sets: Array.from({ length: rows }, (_, k) => {
           const no = k + 1;
           const x = logged.find((y) => y.set_no === no);

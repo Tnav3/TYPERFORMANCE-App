@@ -63,6 +63,10 @@ export interface LoggerItem {
   swap: { fromName: string; reason: string | null; note: string | null } | null;
   plannedId: string | null;
   category: string | null;
+  /** Coach marked this a testing set: the best set updates the e1RM. */
+  isTest: boolean;
+  /** Old max: the client may tick "Count as my test". */
+  canTest: boolean;
 }
 
 export interface LoggerBlock {
@@ -182,6 +186,7 @@ export function WorkoutLogger({
     if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const [asTest, setAsTest] = useState<Record<string, boolean>>({});
   const update = (itemId: string, fn: (i: LoggerItem) => LoggerItem) =>
     setBlocks((bs) => bs.map((b) => ({ ...b, items: b.items.map((i) => (i.id === itemId ? fn(i) : i)) })));
 
@@ -189,7 +194,7 @@ export function WorkoutLogger({
     const key = `${item.id}:${s.setNo}`;
     setStatus((st) => ({ ...st, [key]: "saving" }));
     const values = Object.fromEntries(item.fields.map((f) => [f.key, (s.v[f.key] ?? "").trim() || (s.hint[f.key] ?? "")]));
-    const r = await logSet({ workoutId, athleteId, itemId: item.id, setNo: s.setNo, done: s.done, values });
+    const r = await logSet({ workoutId, athleteId, itemId: item.id, setNo: s.setNo, done: s.done, values, asTest: asTest[item.id] ?? false });
     setStatus((st) => ({ ...st, [key]: r.ok ? "idle" : "error" }));
   }
 
@@ -367,7 +372,23 @@ export function WorkoutLogger({
                       {it.rx}
                       {it.meta && ` · ${it.meta}`}
                     </p>
+                    {it.isTest && (
+                      <p className="mt-1 inline-block rounded-full bg-brand px-2 py-0.5 text-[11px] font-black uppercase tracking-wide text-ink">
+                        Testing set · your best set updates your max
+                      </p>
+                    )}
                     {it.warn && <p className="text-xs text-warn">{it.warn}</p>}
+                    {it.canTest && !readOnly && (
+                      <label className="mt-1 flex items-center gap-2 text-xs font-bold">
+                        <input
+                          type="checkbox"
+                          checked={asTest[it.id] ?? false}
+                          onChange={(e) => setAsTest((m) => ({ ...m, [it.id]: e.target.checked }))}
+                          className="size-4 accent-[var(--color-brand)]"
+                        />
+                        Count as my test (your best set today updates your max)
+                      </label>
+                    )}
                     {it.notes && <p className="mt-1 text-sm">{it.notes}</p>}
                     {glossary.length > 0 && (
                       <GlossaryChips
