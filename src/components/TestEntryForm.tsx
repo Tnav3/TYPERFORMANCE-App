@@ -1,6 +1,7 @@
 "use client";
 import { useActionState, useState, useTransition } from "react";
 import { saveTestEntry, type EntryState } from "@/app/tests/actions";
+import { compressVideo, MAX_ORIGINAL } from "@/lib/compress-video";
 import { createClient } from "@/lib/supabase/client";
 import { TEST_FIELDS, USES_BODYWEIGHT, derivedFor } from "@/lib/testing";
 import { useClearableErrors } from "@/lib/use-clearable-errors";
@@ -58,12 +59,18 @@ export function TestEntryForm({
     ev.preventDefault();
     setUploadError(null);
     const fd = new FormData(ev.currentTarget);
-    if (file) {
-      if (file.size > MAX_BYTES)
+    const picked = file;
+    if (picked) {
+      if (picked.size > MAX_ORIGINAL)
+        return setUploadError("Clip is too big. Trim it to just your best attempt.");
+      setUploading(true);
+      const file = await compressVideo(picked);
+      if (file.size > MAX_BYTES) {
+        setUploading(false);
         return setUploadError(
           "Clip is over 50 MB. Trim it to just your best attempt.",
         );
-      setUploading(true);
+      }
       const ext = (file.name.split(".").pop() || "mp4")
         .toLowerCase()
         .replace(/[^a-z0-9]/g, "");
@@ -222,9 +229,9 @@ export function TestEntryForm({
           />
           {file && (
             <span
-              className={`mt-1 block text-xs ${file.size > MAX_BYTES ? "text-brand" : "text-muted"}`}
+              className={`mt-1 block text-xs ${file.size > MAX_ORIGINAL ? "text-brand" : "text-muted"}`}
             >
-              {file.name} · {(file.size / 1024 / 1024).toFixed(1)} MB
+              {file.name} · {(file.size / 1024 / 1024).toFixed(1)} MB{file.size > 8 * 1024 * 1024 ? " (shrinks before upload)" : ""}
             </span>
           )}
         </label>

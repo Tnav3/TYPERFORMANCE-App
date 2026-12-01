@@ -9,6 +9,8 @@ export const CHANGELOG: Release[] = [
     version: "0.9.0",
     date: "2026-11-25",
     items: [
+      { who: "client", text: "Videos you send (form checks, chat, tests) now shrink on your phone before they upload, so they send faster on mobile data. Keep the app open while it shrinks. Chat videos are removed 30 days after your coach has replied." },
+      { who: "coach", text: "Storage: client videos are re-encoded to 720p before upload (often 80–90% smaller), and chat videos are deleted 30 days after you've replied (the message stays with a note). Test videos are kept." },
       { who: "client", text: "Live heart rate in the circuit timer (Chrome on Android or a computer): connect a Bluetooth chest strap and the screen turns your zone colour (blue easy → red near max), with your bpm, zone and an estimated calorie burn. Not on iPhone yet." },
       { who: "client", text: "Circuits: tap Start timer for a full-screen clock (rounds, AMRAP, EMOM or work/rest intervals) that beeps and buzzes on every change and keeps your screen on. Your rounds save, and your history shows when an exercise was done in a circuit." },
       { who: "coach", text: "Circuits: tick exercises in the builder and tap Circuit, then pick rounds, AMRAP, EMOM or intervals in the block header. The client gets a timer and logs rounds; you see rounds done in their log. Circuit sets never change an e1RM." },

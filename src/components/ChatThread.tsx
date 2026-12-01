@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FileText, Mic, Paperclip, Pencil, Send, Square, Star, Trash2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { extFor, fmtBytes, fmtSec, kindFor, MAX_BYTES, MAX_VIDEO_SEC, MESSAGE_COLUMNS, safeName, type AttachmentKind } from "@/lib/chat-media";
+import { compressVideo, MAX_ORIGINAL } from "@/lib/compress-video";
 import { MediaMarkup } from "./MediaMarkup";
 
 export interface ChatMessage {
@@ -202,7 +203,12 @@ export function ChatThread({
       } else if (kind === "video") {
         const sec = await videoSeconds(file);
         if (sec != null && sec > MAX_VIDEO_SEC) setError(`That video is ${fmtSec(sec)} long. Keep it under ${MAX_VIDEO_SEC} seconds so it uploads fast.`);
-        else await upload(file, file.type, file.name, "video", { duration_sec: sec != null ? Math.round(sec * 10) / 10 : null, body: text.trim().slice(0, 2000) });
+        else if (file.size > MAX_ORIGINAL) setError(`That video is ${fmtBytes(file.size)}. Trim it to the reps that matter.`);
+        else {
+          const small = await compressVideo(file, (p) => setSending(`Shrinking video… ${p}%`));
+          setSending("Uploading video…");
+          await upload(small, small.type, small.name, "video", { duration_sec: sec != null ? Math.round(sec * 10) / 10 : null, body: text.trim().slice(0, 2000) });
+        }
       } else await upload(file, file.type, file.name, kind, { body: text.trim().slice(0, 2000) });
       setText("");
     } finally {

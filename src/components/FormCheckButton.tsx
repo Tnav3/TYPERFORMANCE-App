@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { Video } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { extFor, fmtBytes, fmtSec, MAX_BYTES, MAX_VIDEO_SEC, safeName } from "@/lib/chat-media";
+import { compressVideo, MAX_ORIGINAL } from "@/lib/compress-video";
 
 function videoSeconds(file: File): Promise<number | null> {
   return new Promise((res) => {
@@ -27,14 +28,22 @@ export function FormCheckButton({ itemId, exerciseName, sets }: { itemId: string
   const [note, setNote] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState<string | null>(null);
+  const [shrink, setShrink] = useState<number | null>(null);
 
-  async function send(file: File) {
+  async function send(picked: File) {
     setError(null);
-    if (!/^video\/(mp4|quicktime|webm)$/.test(file.type)) return setError("Pick a video (MP4 or MOV).");
-    if (file.size > MAX_BYTES) return setError(`That video is ${fmtBytes(file.size)}. Trim it to the rep that matters (under 50 MB).`);
-    const sec = await videoSeconds(file);
+    if (!/^video\/(mp4|quicktime|webm)$/.test(picked.type)) return setError("Pick a video (MP4 or MOV).");
+    if (picked.size > MAX_ORIGINAL) return setError(`That video is ${fmtBytes(picked.size)}. Trim it to the rep that matters.`);
+    const sec = await videoSeconds(picked);
     if (sec != null && sec > MAX_VIDEO_SEC) return setError(`That video is ${fmtSec(sec)}. Keep it under ${MAX_VIDEO_SEC} seconds.`);
     setState("sending");
+    setShrink(0);
+    const file = await compressVideo(picked, setShrink);
+    setShrink(null);
+    if (file.size > MAX_BYTES) {
+      setState("idle");
+      return setError(`That video is ${fmtBytes(file.size)}. Trim it to the rep that matters (under 50 MB).`);
+    }
     const supabase = createClient();
     const { data: u } = await supabase.auth.getUser();
     const me = u.user?.id;
@@ -90,11 +99,11 @@ export function FormCheckButton({ itemId, exerciseName, sets }: { itemId: string
           <input ref={input} type="file" accept="video/*" capture="environment" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void send(f); }} />
           <div className="flex gap-2">
             <button type="button" disabled={state === "sending"} onClick={() => input.current?.click()} className="min-h-11 flex-1 rounded-xl bg-brand text-sm font-extrabold uppercase text-white disabled:opacity-60">
-              {state === "sending" ? "Uploading…" : "Film or choose video"}
+              {shrink != null ? `Shrinking video… ${shrink}%` : state === "sending" ? "Uploading…" : "Film or choose video"}
             </button>
             <button type="button" onClick={() => setOpen(false)} className="min-h-11 rounded-xl border border-line px-3 text-sm font-bold">Cancel</button>
           </div>
-          <p className="text-xs text-muted">Up to {MAX_VIDEO_SEC} seconds. Trim it to the reps that matter.</p>
+          <p className="text-xs text-muted">Up to {MAX_VIDEO_SEC} seconds. Trim it to the reps that matter. Keep the app open while it shrinks and sends. Videos are removed 30 days after your coach replies.</p>
         </div>
       )}
       {error && <p className="mt-1 text-sm text-brand">{error}</p>}
