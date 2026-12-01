@@ -18,7 +18,7 @@ export default async function CardLeaderboard({ searchParams }: { searchParams: 
   return (
     <Screen>
       <BackLink href={state === "coach" ? "/coach" : "/trophies"} label={state === "coach" ? "Dashboard" : "Trophy cabinet"} />
-      <Heading sub="Ratings from Athlete Cards. Only people who opt in are shown.">Card leaderboard</Heading>
+      <Heading sub="Ratings from player cards. Only people who opt in are shown.">Card leaderboard</Heading>
 
       {state === "athlete" && !board?.me_on && !viewAs && (
         <form action={setCardOnBoard} className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-brand/50 bg-brand/10 p-3">

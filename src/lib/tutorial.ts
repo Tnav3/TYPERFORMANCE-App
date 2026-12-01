@@ -83,7 +83,7 @@ export function welcomeSteps(p: P, videos: Record<string, string> = {}): TourSte
     {
       key: "trophies",
       title: "Trophy cabinet",
-      body: "Sessions, streaks and PBs earn trophies, and your Athlete Card levels up. Tap the trophy at the top of Home.",
+      body: "Sessions, streaks and PBs earn trophies, and your player card levels up. Tap the trophy at the top of Home.",
     },
     {
       key: "done",

@@ -17,7 +17,7 @@ export function CardChange({ before, after }: { before: CardSnap | null; after: 
     <Link href="/trophies" className={`mb-4 block rounded-2xl border p-4 ${up ? "border-brand bg-brand/10" : "border-line bg-surface"}`}>
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-widest text-muted">Athlete Card</p>
+          <p className="text-xs font-semibold uppercase tracking-widest text-muted">Player card</p>
           <p className="font-black uppercase leading-tight">
             {tierUp ? `Promoted to ${TIER_LABEL[after.tier]}!` : up ? "Your card went up" : down ? "Small dip this time" : after.overall == null ? "Card building" : "Card holds steady"}
           </p>

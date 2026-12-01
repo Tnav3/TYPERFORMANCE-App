@@ -38,7 +38,7 @@ export function PlayerCard({
   const t = TIER[card.tier];
   const url = avatarUrl(avatarPath);
   return (
-    <figure className={`relative mx-auto aspect-[5/7] w-full max-w-[300px] rounded-[22px] bg-gradient-to-br p-[6px] shadow-2xl ${t.frame} ${t.glow}`} aria-label={`Athlete Card for ${name}`}>
+    <figure className={`relative mx-auto aspect-[5/7] w-full max-w-[300px] rounded-[22px] bg-gradient-to-br p-[6px] shadow-2xl ${t.frame} ${t.glow}`} aria-label={`Player card for ${name}`}>
       <div className="relative flex h-full flex-col overflow-hidden rounded-[17px] bg-[#141414]">
         {/* header: overall + tier */}
         <div className="relative z-10 flex items-start justify-between px-4 pt-3">
