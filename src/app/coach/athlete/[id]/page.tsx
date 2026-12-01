@@ -278,7 +278,7 @@ export default async function AthleteDetail({
         {cardRow?.overall != null && (
           <details data-popover className="relative">
             <summary className="flex min-h-9 cursor-pointer list-none items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-sm font-bold">
-              <Trophy size={15} /> {cardRow.overall} OVR <span className="text-xs font-normal capitalize text-muted">{cardRow.tier}</span>
+              <Trophy size={15} /> {cardRow.overall} Overall <span className="text-xs font-normal capitalize text-muted">{cardRow.tier}</span>
             </summary>
             <div className="absolute left-0 z-30 mt-2 w-[min(92vw,340px)] rounded-2xl border border-line bg-surface p-4 shadow-2xl">
               <p className="text-xs font-semibold uppercase tracking-widest text-muted">Player card</p>

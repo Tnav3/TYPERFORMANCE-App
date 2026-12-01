@@ -55,7 +55,7 @@ function CardStrip({ card }: { card: NonNullable<HomeProps["card"]> }) {
       <span className={`relative shrink-0 rounded-xl bg-gradient-to-br p-[2px] ${t.ring}`}>
         <span className="flex h-12 w-12 flex-col items-center justify-center rounded-[10px] bg-ink">
           <span className="text-lg font-black leading-none">{card.overall ?? "–"}</span>
-          <span className="text-[9px] font-bold uppercase tracking-widest text-muted">OVR</span>
+          <span className="text-[8px] font-bold uppercase tracking-normal text-muted">Overall</span>
         </span>
       </span>
       <span className="min-w-0 flex-1">

@@ -25,7 +25,7 @@ export function CardChange({ before, after }: { before: CardSnap | null; after: 
         <p className="shrink-0 text-right">
           {oFrom != null && oFrom !== after.overall && <span className="mr-1 text-lg font-bold text-muted line-through">{oFrom}</span>}
           <span className={`text-3xl font-black ${up ? "text-brand" : ""}`}>{after.overall ?? "–"}</span>
-          <span className="ml-1 text-xs font-bold text-muted">OVR</span>
+          <span className="ml-1 text-xs font-bold text-muted">Overall</span>
         </p>
       </div>
       {deltas.length > 0 ? (
