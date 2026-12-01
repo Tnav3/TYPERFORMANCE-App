@@ -23,7 +23,7 @@ export default async function WorkoutLogPage({
   if (state === "coach") redirect(`/coach/workouts/${id}`);
   const [d, glossary] = await Promise.all([loadLoggerData(supabase, id, user!.id), loadGlossary(supabase)]);
   if (!d) notFound();
-  const { workout, assignment, ready, log, items, blocks, locked, early, finished, today, lastRpe, equipment } = d;
+  const { workout, assignment, ready, log, items, blocks, locked, early, finished, today, lastRpe, equipment, body } = d;
 
   return (
     <Screen>
@@ -74,6 +74,7 @@ export default async function WorkoutLogPage({
         duration={log?.duration_min ?? null}
         readOnly={locked || early}
         athleteId={viewAs ? user!.id : undefined}
+        body={body}
         glossary={glossary}
         guide={!viewAs && profile.role === "athlete" && !tipSeen(profile, "logger")}
       />

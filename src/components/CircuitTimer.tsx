@@ -4,7 +4,8 @@
 // Keeps the screen awake, beeps and buzzes on every change. The rounds count is saved
 // when the client finishes or closes it.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Minus, Pause, Play, Plus, RotateCcw, X } from "lucide-react";
+import { Bluetooth, HeartPulse, Minus, Pause, Play, Plus, RotateCcw, X } from "lucide-react";
+import { ageOn, keytelKcalPerMin, parseHeartRate, resolveHrMax, ZONE_BG, zoneFor } from "@/lib/programming/heart-rate";
 import type { Circuit } from "@/lib/programming/types";
 import { circuitSummary, fmt, phaseAt } from "@/lib/programming/circuit";
 export { circuitSummary } from "@/lib/programming/circuit";
@@ -36,6 +37,7 @@ export function CircuitTimer({
   onClose,
   bg,
   children,
+  body,
 }: {
   circuit: Circuit;
   names: string[];
@@ -43,9 +45,12 @@ export function CircuitTimer({
   onClose: (rounds: number) => void;
   /** Override background (heart-rate zone colour) */
   bg?: string | null;
-  /** Extra panel, e.g. live heart rate */
+  /** Extra panel */
   children?: React.ReactNode;
+  /** For live heart-rate zones and the calorie estimate */
+  body?: { kg: number | null; birthday: string | null; sex: "male" | "female" | null };
 }) {
+  const hr = useHeartRate();
   const [running, setRunning] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [rounds, setRounds] = useState(initialRounds ?? 0);
@@ -80,6 +85,28 @@ export function CircuitTimer({
   }, []);
 
   const ph = phaseAt(circuit, names, Math.floor(elapsed), rounds);
+
+  // Heart-rate zone and calories (Keytel 2005), from the HR Zones tool's saved max / resting HR
+  const [hrIn, setHrIn] = useState<{ hrMax: number | null; rest: number | null; age: number | null }>({ hrMax: null, rest: null, age: null });
+  useEffect(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem("typ-hr-inputs") ?? "{}");
+      const n = (x: unknown) => (x === "" || x == null || !Number.isFinite(Number(x)) ? null : Number(x));
+      setHrIn({ hrMax: n(v.hrMax), rest: n(v.rest), age: n(v.age) });
+    } catch {
+      /* none saved */
+    }
+  }, []);
+  const age = ageOn(body?.birthday, new Date()) ?? hrIn.age;
+  const hrMax = resolveHrMax(hrIn.hrMax, age);
+  const zone = hr.bpm && hrMax ? zoneFor(hr.bpm, hrMax, hrIn.rest) : null;
+  const [kcal, setKcal] = useState(0);
+  const canKcal = !!(body?.kg && body.sex && age);
+  useEffect(() => {
+    if (!running || !hr.bpm || !canKcal) return;
+    const t = setInterval(() => setKcal((k) => k + keytelKcalPerMin(hr.bpm!, body!.kg!, age!, body!.sex!) / 60), 1000);
+    return () => clearInterval(t);
+  }, [running, hr.bpm, canKcal, body, age]);
   const autoRounds = circuit.mode === "emom" || circuit.mode === "interval";
   const shownRounds = autoRounds ? ph.round : rounds;
 
@@ -126,7 +153,7 @@ export function CircuitTimer({
 
   const toneBg = ph.tone === "rest" ? "bg-sky-900" : ph.tone === "done" ? "bg-emerald-900" : running ? "bg-neutral-900" : "bg-neutral-950";
   return (
-    <div role="dialog" aria-modal="true" aria-label="Circuit timer" className={`fixed inset-0 z-[60] flex flex-col text-white transition-colors duration-500 ${bg ?? toneBg}`}>
+    <div role="dialog" aria-modal="true" aria-label="Circuit timer" className={`fixed inset-0 z-[60] flex flex-col text-white transition-colors duration-500 ${bg ?? (zone ? ZONE_BG[zone.zone] : toneBg)}`}>
       <div className="flex items-center justify-between p-4">
         <p className="text-sm font-black uppercase tracking-widest opacity-80">{circuitSummary(circuit, names.length)}</p>
         <button onClick={close} className="grid size-11 place-items-center rounded-full bg-white/10" aria-label="Close timer and save rounds">
@@ -134,6 +161,29 @@ export function CircuitTimer({
         </button>
       </div>
       {children}
+      <div className="mx-4 flex flex-wrap items-center gap-3 rounded-2xl bg-black/25 px-4 py-2">
+        {hr.bpm ? (
+          <>
+            <HeartPulse size={22} className="animate-pulse" />
+            <span className="text-3xl font-black tabular-nums">{hr.bpm}</span>
+            <span className="text-xs uppercase opacity-80">bpm</span>
+            {zone && (
+              <span className="rounded-full bg-white/15 px-3 py-1 text-sm font-black">
+                Zone {zone.zone} · {zone.name} · {zone.pct}%
+              </span>
+            )}
+            {canKcal && <span className="ml-auto text-sm font-bold">~{Math.round(kcal)} kcal</span>}
+          </>
+        ) : hr.supported ? (
+          <button onClick={hr.connect} className="flex min-h-10 items-center gap-2 text-sm font-bold">
+            <Bluetooth size={18} /> {hr.status === "connecting" ? "Connecting…" : "Connect heart-rate strap"}
+          </button>
+        ) : (
+          <p className="text-xs opacity-80">Live heart rate works in Chrome on Android or a computer, with a Bluetooth chest strap (Polar, Garmin, Wahoo).</p>
+        )}
+        {hr.error && <p className="w-full text-xs text-red-200">{hr.error}</p>}
+        {hr.bpm && !hrMax && <p className="w-full text-xs opacity-80">Add your birthday in your profile (or your max HR in the HR Zones tool) to see zones.</p>}
+      </div>
       <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
         <p className="text-xl font-black uppercase tracking-wide opacity-90">{ph.label}</p>
         {ph.station && <p className="text-3xl font-black">{ph.station}</p>}
@@ -176,4 +226,58 @@ export function CircuitTimer({
       </div>
     </div>
   );
+}
+
+type BtChar = { value?: DataView; startNotifications: () => Promise<unknown>; addEventListener: (t: string, f: (e: Event) => void) => void };
+type BtDevice = {
+  name?: string;
+  gatt?: { connected: boolean; connect: () => Promise<{ getPrimaryService: (s: string) => Promise<{ getCharacteristic: (c: string) => Promise<BtChar> }> }>; disconnect: () => void };
+  addEventListener: (t: string, f: () => void) => void;
+};
+
+/** Bluetooth heart-rate strap (standard Heart Rate service). Chrome on Android / desktop only. */
+function useHeartRate() {
+  const [bpm, setBpm] = useState<number | null>(null);
+  const [status, setStatus] = useState<"idle" | "connecting" | "on">("idle");
+  const [error, setError] = useState<string | null>(null);
+  const dev = useRef<BtDevice | null>(null);
+  const supported = typeof navigator !== "undefined" && "bluetooth" in navigator;
+
+  const connect = useCallback(async () => {
+    setError(null);
+    setStatus("connecting");
+    try {
+      const bt = (navigator as unknown as { bluetooth: { requestDevice: (o: unknown) => Promise<BtDevice> } }).bluetooth;
+      const d = await bt.requestDevice({ filters: [{ services: ["heart_rate"] }] });
+      dev.current = d;
+      d.addEventListener("gattserverdisconnected", () => {
+        setBpm(null);
+        setStatus("idle");
+        setError("Heart-rate strap disconnected. Tap to reconnect.");
+      });
+      const server = await d.gatt!.connect();
+      const svc = await server.getPrimaryService("heart_rate");
+      const ch = await svc.getCharacteristic("heart_rate_measurement");
+      ch.addEventListener("characteristicvaluechanged", (e) => {
+        const v = (e.target as unknown as BtChar).value;
+        if (v) setBpm(parseHeartRate(v));
+      });
+      await ch.startNotifications();
+      setStatus("on");
+    } catch (e) {
+      setStatus("idle");
+      const msg = e instanceof Error ? e.message : "";
+      if (!/cancel/i.test(msg)) setError("Couldn't connect. Wet the strap, put it on and try again.");
+    }
+  }, []);
+
+  useEffect(() => () => {
+    try {
+      if (dev.current?.gatt?.connected) dev.current.gatt.disconnect();
+    } catch {
+      /* already gone */
+    }
+  }, []);
+
+  return { bpm, status, error, supported, connect };
 }

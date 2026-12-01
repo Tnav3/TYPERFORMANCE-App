@@ -94,6 +94,7 @@ export function WorkoutLogger({
   readOnly,
   lastRpe,
   athleteId,
+  body,
   embedded = false,
   glossary = [],
   guide = false,
@@ -109,6 +110,8 @@ export function WorkoutLogger({
   lastRpe?: { rpe: number; date: string } | null;
   /** Coach logging for this client (Train together) */
   athleteId?: string;
+  /** For live heart-rate zones and calories in the circuit timer */
+  body?: { kg: number | null; birthday: string | null; sex: "male" | "female" | null };
   /** Inside a panel: no sticky/fixed bars, always the full list */
   embedded?: boolean;
   /** Training terms; any used by an exercise get a "?" chip */
@@ -294,6 +297,7 @@ export function WorkoutLogger({
           circuit={timerBlock.circuit}
           names={timerBlock.items.filter((i) => i.kind === "exercise").map((i) => i.name)}
           initialRounds={timerBlock.rounds}
+          body={body}
           onClose={(n) => {
             setTimerFor(null);
             if (n !== timerBlock.rounds) setBlockRounds(timerBlock, n);

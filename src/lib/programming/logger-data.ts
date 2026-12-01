@@ -51,6 +51,7 @@ export async function loadLoggerData(supabase: SupabaseClient, workoutId: string
     latestBodyweight(supabase, athleteId),
     supabase.from("app_settings").select("stale_max_weeks").maybeSingle(),
   ]);
+  const { data: who } = await supabase.from("profiles").select("birthday, sex").eq("id", athleteId).maybeSingle();
   const staleWeeks = settings?.stale_max_weeks ?? DEFAULT_STALE_WEEKS;
   const items = (itemRows ?? []) as unknown as ItemFields[];
   const lastFor = (ids: string[]) =>
@@ -286,5 +287,6 @@ export async function loadLoggerData(supabase: SupabaseClient, workoutId: string
       }),
   );
 
-  return { workout, assignment, ready, log, items, blocks, locked, early, finished, today, lastRpe, equipment };
+  const body = { kg: bodyweight ?? null, birthday: (who?.birthday as string | null) ?? null, sex: (who?.sex as "male" | "female" | null) ?? null };
+  return { workout, assignment, ready, log, items, blocks, locked, early, finished, today, lastRpe, equipment, body };
 }
