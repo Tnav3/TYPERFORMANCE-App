@@ -281,7 +281,7 @@ export default async function AthleteDetail({
               <Trophy size={15} /> {cardRow.overall} OVR <span className="text-xs font-normal capitalize text-muted">{cardRow.tier}</span>
             </summary>
             <div className="absolute left-0 z-30 mt-2 w-[min(92vw,340px)] rounded-2xl border border-line bg-surface p-4 shadow-2xl">
-              <p className="text-xs font-semibold uppercase tracking-widest text-muted">Player card</p>
+              <p className="text-xs font-semibold uppercase tracking-widest text-muted">Athlete Card</p>
               <div className="mt-2 grid grid-cols-5 gap-1 text-center">
                 {(["str", "pwr", "eng", "con", "grt"] as const).map((k) => (
                   <div key={k}>

@@ -60,7 +60,7 @@ function CardStrip({ card }: { card: NonNullable<HomeProps["card"]> }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-[11px] font-semibold uppercase tracking-widest text-muted">
-          Player card · <span className="text-text">{t.label}</span>
+          Athlete Card · <span className="text-text">{t.label}</span>
         </span>
         <span className="block truncate font-extrabold leading-tight">
           {up
@@ -102,7 +102,7 @@ export function ClientHome(p: HomeProps) {
         <Link
           href="/trophies"
           className="relative flex h-11 w-11 items-center justify-center rounded-xl border border-line text-muted"
-          aria-label="Trophy cabinet and player card"
+          aria-label="Trophy cabinet and Athlete Card"
         >
           <Trophy size={20} />
           {p.card && p.card.overall != null && p.card.seen != null && p.card.overall > p.card.seen ? (

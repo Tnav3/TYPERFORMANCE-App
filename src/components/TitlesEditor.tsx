@@ -9,7 +9,7 @@ export function TitlesEditor({ titles, athleteId, next, error, today, readOnly }
   return (
     <section id="titles" className="mb-6 scroll-mt-4 rounded-2xl border border-line bg-surface p-4">
       <h2 className="text-xs font-semibold uppercase tracking-widest text-muted">Titles & belts</h2>
-      <p className="mb-3 text-sm text-muted">Each one shows as a badge on the player card.</p>
+      <p className="mb-3 text-sm text-muted">Each one shows as a badge on your Athlete Card.</p>
       {titles.length > 0 && (
         <ul className="mb-3 divide-y divide-line">
           {titles.map((t) => (
