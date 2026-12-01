@@ -27,7 +27,7 @@ import { type LoadChartWeek } from "@/components/LoadChart";
 import { CoachLoadCharts } from "@/components/CoachLoadCharts";
 import { WeightChart } from "@/components/WeightChart";
 import { CoachNoteForm } from "@/components/CoachNoteForm";
-import { setAthleteFeature, setAthleteStatus, setPaymentHold } from "../../actions";
+import { setAthleteFeature, setAthleteStatus, setPaymentHold, setPlanTier } from "../../actions";
 import { FEATURES } from "@/lib/features";
 import { ClientWidgets } from "@/components/ClientWidgets";
 import { loadWidgets } from "@/lib/programming/widgets-data";
@@ -180,6 +180,21 @@ export default async function AthleteDetail({
             <SlidersHorizontal size={15} /> Features <span className="text-xs font-normal text-muted">{FEATURES.filter((f) => p[f.column] !== false).length}/{FEATURES.length}</span>
           </summary>
           <div className="absolute left-0 z-30 mt-2 max-h-[70vh] w-[min(92vw,460px)] overflow-y-auto rounded-2xl border border-line bg-surface shadow-2xl">
+        <form action={setPlanTier} className="flex items-center justify-between gap-3 border-b border-line bg-surface-2 px-4 py-3">
+          <input type="hidden" name="id" value={id} />
+          <input type="hidden" name="tier" value={p.plan_tier === "program" ? "coaching" : "program"} />
+          <div className="min-w-0">
+            <p className="font-bold">{p.plan_tier === "program" ? "Program only" : "1:1 coaching client"}</p>
+            <p className="text-xs text-muted">
+              {p.plan_tier === "program"
+                ? "Bought a program. Check-ins, load, nutrition, macros and meal plans show as 1:1 previews."
+                : "Everything you switch on below. Program buyers start as program only."}
+            </p>
+          </div>
+          <button className="min-h-9 shrink-0 rounded-lg border border-line px-3 text-xs font-bold">
+            {p.plan_tier === "program" ? "Upgrade to 1:1" : "Make program only"}
+          </button>
+        </form>
         <ul className="divide-y divide-line ">
           {FEATURES.map((f) => {
             const on = p[f.column] !== false;

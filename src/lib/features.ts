@@ -143,3 +143,12 @@ export function hasFeature(
 
 /** Every switchable column. The coach action accepts exactly these, so a new feature can't be missed. */
 export const FEATURE_COLUMNS = FEATURES.map((f) => f.column as string);
+
+/** Program buyers (plan_tier 'program') don't get these; the app shows them as 1:1 previews. */
+export const COACHING_ONLY: { key: Feature; column: keyof Profile; title: string; pitch: string }[] = [
+  { key: "checkin", column: "feat_checkin", title: "Weekly check-ins & training load", pitch: "Log every session, track wellness and see your load traffic lights, reviewed by your coach each week." },
+  { key: "nutrition", column: "feat_nutrition", title: "Nutrition guide", pitch: "Carbs, protein and fat targets for training and rest days, set to your bodyweight." },
+  { key: "macros", column: "feat_macros", title: "Macro tracking", pitch: "Daily macro targets and tracking your coach can see." },
+  { key: "mealplan", column: "feat_mealplan", title: "Meal plans", pitch: "A personalised meal plan built around your training and fight camp." },
+];
+export const isProgramOnly = (p: Partial<Profile> | null) => p?.role !== "coach" && p?.plan_tier === "program";

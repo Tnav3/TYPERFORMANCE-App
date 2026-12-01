@@ -32,6 +32,8 @@ export interface Profile {
   feat_photos: boolean;
   feat_bodyweight: boolean;
   feat_mealplan: boolean;
+  /** "program": bought a shop program only; "coaching": 1:1 online client */
+  plan_tier?: "coaching" | "program";
   tutorial_done_at: string | null;
   tips_seen: string[] | null;
   last_seen_at: string | null;

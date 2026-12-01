@@ -118,3 +118,22 @@ export async function setPaymentHold(formData: FormData) {
   revalidatePath("/coach");
   revalidatePath(`/coach/athlete/${id}`);
 }
+
+/** Move a client between 1:1 coaching and program-only. Switches the coaching-only features with it. */
+export async function setPlanTier(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  const tier = formData.get("tier") === "program" ? "program" : "coaching";
+  if (!UUID.test(id)) return;
+  const { COACHING_ONLY } = await import("@/lib/features");
+  const on = tier === "coaching";
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("profiles")
+    .update({ plan_tier: tier, ...Object.fromEntries(COACHING_ONLY.map((f) => [f.column, on])) })
+    .eq("id", id)
+    .eq("role", "athlete")
+    .select("id");
+  revalidatePath("/coach");
+  revalidatePath(`/coach/athlete/${id}`);
+  if (error || !data?.length) redirect(`/coach/athlete/${id}?error=feature`);
+}

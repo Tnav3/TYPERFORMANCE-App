@@ -67,7 +67,8 @@ export async function requireFeature(
   feature: import("./features").Feature,
 ) {
   const ctx = await requireState(allowed);
-  const { hasFeature } = await import("./features");
-  if (!hasFeature(ctx.profile, feature)) redirect("/athlete");
+  const { COACHING_ONLY, hasFeature, isProgramOnly } = await import("./features");
+  if (!hasFeature(ctx.profile, feature))
+    redirect(isProgramOnly(ctx.profile) && COACHING_ONLY.some((f) => f.key === feature) ? "/coaching" : "/athlete");
   return ctx;
 }

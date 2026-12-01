@@ -24,10 +24,11 @@ import {
   type LucideIcon,
   NotebookPen,
   GraduationCap,
+  Lock,
 } from "lucide-react";
 import { requireState } from "@/lib/session";
 import { todayISO } from "@/lib/dates";
-import { hasFeature } from "@/lib/features";
+import { COACHING_ONLY, hasFeature, isProgramOnly } from "@/lib/features";
 import { clientMenu, type MenuIcon } from "@/lib/client/menu";
 import { visibleTabs } from "@/lib/client/tabs";
 import { ClientTabBar } from "@/components/ClientTabBar";
@@ -87,6 +88,20 @@ export default async function MorePage() {
         </div>
       ) : (
         <p className="mb-6 rounded-2xl border border-line bg-surface p-4 text-sm text-muted">Your coach hasn&apos;t switched on any extras yet.</p>
+      )}
+
+      {isProgramOnly(profile) && (
+        <Link href="/coaching" className="mb-6 block rounded-2xl border border-brand/40 bg-brand/10 p-4">
+          <p className="text-xs font-black uppercase tracking-widest text-brand">With 1:1 online coaching</p>
+          <ul className="mt-2 space-y-1.5">
+            {COACHING_ONLY.map((f) => (
+              <li key={f.key} className="flex items-center gap-2 text-sm font-semibold">
+                <Lock size={14} className="shrink-0 text-muted" /> {f.title}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-sm font-bold text-brand">See what&apos;s included →</p>
+        </Link>
       )}
 
       <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
