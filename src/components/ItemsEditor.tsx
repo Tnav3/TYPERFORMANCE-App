@@ -2,11 +2,11 @@
 // Spreadsheet-style builder for a day's exercises (program day or dated workout).
 // Tick rows → "Superset". Drag the handle to reorder (arrows on phones). Every box saves when you leave it.
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { ArrowDown, ArrowUp, BookmarkPlus, ChevronDown, Copy, GripVertical, Link2, Pencil, Plus, Trash2, Unlink, X } from "lucide-react";
+import { ArrowDown, ArrowUp, BookmarkPlus, ChevronDown, Copy, GripVertical, Link2, Pencil, Plus, Timer, Trash2, Unlink, X } from "lucide-react";
 import { formatPrescription, formatRest, formatSetPlan, itemLabel, parsePrescription } from "@/lib/prescription";
 import { splitLine } from "@/lib/programming/exercise-search";
 import { ExercisePicker } from "./ExercisePicker";
-import { EXERCISE_CATEGORIES, type ItemFields } from "@/lib/programming/types";
+import { EXERCISE_CATEGORIES, type Circuit, type CircuitMode, type ItemFields } from "@/lib/programming/types";
 import { FIELD_KEYS, FIELD_LABEL, MAX_FIELDS, fieldsFor, type FieldKey } from "@/lib/programming/fields";
 import {
   builderAdd,
@@ -140,8 +140,8 @@ export function ItemsEditor({
   // Rows keep their group only if the row above is still from the same group
   const regroup = (o: { id: string }[]): Order =>
     o.map((x, k) => ({ id: x.id, join: k > 0 && blockOf.get(o[k - 1].id) === blockOf.get(x.id) }));
-  const makeSuperset = () => {
-    if (selected.length < 2) return;
+  const makeSuperset = (asCircuit = false) => {
+    if (selected.length < (asCircuit ? 1 : 2)) return;
     const ids = selected.map((x) => x.i.id);
     const firstAt = selected[0].k;
     const restIds = items.filter((i) => !sel.has(i.id));
@@ -150,7 +150,15 @@ export function ItemsEditor({
     if (rest[at]) rest[at].join = false;
     const group = ids.map((id, n) => ({ id, join: n > 0 }));
     setSel(new Set());
-    reorder([...rest.slice(0, at), ...group, ...rest.slice(at)]);
+    const o = [...rest.slice(0, at), ...group, ...rest.slice(at)];
+    if (!asCircuit) return reorder(o);
+    const byId = new Map(items.map((i) => [i.id, i]));
+    setItems(o.map((x) => byId.get(x.id)!));
+    run(async () => {
+      const r = await builderOrder(table, parentId, o, back);
+      if (r.error) return r;
+      return builderUpdate(table, parentId, ids[0], { circuit: { mode: "rounds", rounds: 3 } }, back);
+    });
   };
   const split = () => {
     const o = orderOf(items).map((x, k, all) => ({
@@ -261,13 +269,13 @@ export function ItemsEditor({
 
       <div className="space-y-2" onDragEnd={() => { setDragId(null); setDropAt(null); }}>
         {groups.map((g) => {
-          const isSuper = g.rows.length > 1;
           const first = g.rows[0].i;
+          const isSuper = g.rows.length > 1 || !!first.circuit;
           return (
             <div key={g.block + first.id} className={`rounded-2xl ${isSuper ? "border border-brand/50 bg-brand/5 p-1.5" : ""}`}>
               {(isSuper || first.block_title) && (
                 <div className="flex items-center gap-2 px-2 pb-1 pt-0.5">
-                  <span className="text-[11px] font-bold uppercase tracking-widest text-brand">{isSuper ? `Superset ${g.block}` : `Block ${g.block}`}</span>
+                  <span className="text-[11px] font-bold uppercase tracking-widest text-brand">{first.circuit ? `Circuit ${g.block}` : isSuper ? `Superset ${g.block}` : `Block ${g.block}`}</span>
                   <input
                     defaultValue={first.block_title ?? ""}
                     placeholder="Label (optional)"
@@ -280,6 +288,7 @@ export function ItemsEditor({
                   />
                 </div>
               )}
+              {isSuper && <CircuitBar c={first.circuit ?? null} onSave={(c) => save(first.id, { circuit: c })} />}
               <div className="space-y-1">
                 {g.rows.map(({ i, k }) => (
                   <div key={i.id}>
@@ -363,8 +372,11 @@ export function ItemsEditor({
       {sel.size > 0 && (
         <div className="sticky bottom-20 z-20 mt-3 flex flex-wrap items-center gap-2 rounded-2xl border border-brand bg-surface p-2 shadow-lg lg:bottom-4">
           <span className="px-2 text-sm font-bold">{sel.size} selected</span>
-          <button onClick={makeSuperset} disabled={sel.size < 2} className="flex min-h-10 items-center gap-1.5 rounded-xl bg-brand px-3 text-sm font-extrabold text-white disabled:opacity-40">
+          <button onClick={() => makeSuperset()} disabled={sel.size < 2} className="flex min-h-10 items-center gap-1.5 rounded-xl bg-brand px-3 text-sm font-extrabold text-white disabled:opacity-40">
             <Link2 size={16} /> Superset
+          </button>
+          <button onClick={() => makeSuperset(true)} className="flex min-h-10 items-center gap-1.5 rounded-xl border border-brand px-3 text-sm font-extrabold text-brand">
+            <Timer size={16} /> Circuit
           </button>
           <button onClick={split} className="flex min-h-10 items-center gap-1.5 rounded-xl border border-line px-3 text-sm font-bold">
             <Unlink size={16} /> Split
@@ -817,6 +829,62 @@ function ApplyWeeks({ onApply, loadType }: { onApply: (o: { mode: "same" | "load
           Apply
         </button>
       </div>
+    </div>
+  );
+}
+
+const CIRCUIT_MODES: [string, string][] = [
+  ["rounds", "Rounds for quality"],
+  ["amrap", "AMRAP (as many rounds as possible)"],
+  ["emom", "EMOM (every minute on the minute)"],
+  ["interval", "Intervals (work / rest per station)"],
+];
+
+/** Circuit settings on a grouped block: off, or rounds / AMRAP / EMOM / intervals. */
+function CircuitBar({ c, onSave }: { c: Circuit | null; onSave: (c: Circuit | null) => void }) {
+  const small = "h-7 w-14 rounded-md border border-line bg-surface-2 px-1 text-xs text-text focus:border-brand focus:outline-none";
+  const num = (key: keyof Circuit, label: string, ph: string) => (
+    <label className="flex items-center gap-1 text-[11px] text-muted">
+      {label}
+      <input
+        key={`${c?.mode}-${key}`}
+        defaultValue={c?.[key] != null ? String(c[key]) : ""}
+        placeholder={ph}
+        inputMode="numeric"
+        onBlur={(e) => {
+          const v = e.target.value.trim();
+          if (c && v !== (c[key] != null ? String(c[key]) : "")) onSave({ ...c, [key]: v === "" ? null : Number(v) });
+        }}
+        className={small}
+      />
+    </label>
+  );
+  return (
+    <div className="flex flex-wrap items-center gap-2 px-2 pb-1.5">
+      <select
+        value={c?.mode ?? ""}
+        onChange={(e) => {
+          const m = e.target.value as CircuitMode | "";
+          if (!m) return onSave(null);
+          const d: Record<CircuitMode, Circuit> = {
+            rounds: { mode: "rounds", rounds: 3 },
+            amrap: { mode: "amrap", minutes: 12 },
+            emom: { mode: "emom", minutes: 10 },
+            interval: { mode: "interval", rounds: 3, work_sec: 40, rest_sec: 20 },
+          };
+          onSave(d[m]);
+        }}
+        className="h-7 rounded-md border border-line bg-surface-2 px-1 text-xs font-bold text-text"
+        aria-label="Circuit type"
+      >
+        <option value="">Not a circuit</option>
+        {CIRCUIT_MODES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+      </select>
+      {(c?.mode === "rounds" || c?.mode === "interval") && num("rounds", "Rounds", "3")}
+      {(c?.mode === "amrap" || c?.mode === "emom") && num("minutes", "Minutes", "12")}
+      {c?.mode === "interval" && num("work_sec", "Work s", "40")}
+      {c?.mode === "interval" && num("rest_sec", "Rest s", "20")}
+      {c && <span className="text-[11px] text-muted">Client gets a timer and logs rounds. Circuit sets never change their e1RM.</span>}
     </div>
   );
 }

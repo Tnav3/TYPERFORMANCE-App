@@ -57,7 +57,7 @@ export async function loadLoggerData(supabase: SupabaseClient, workoutId: string
     ids.length
       ? supabase
           .from("set_logs")
-          .select("set_no, reps, load_kg, value, metrics, exercise_id, workout_items!inner(workout_id), workout_logs!inner(workout_date, athlete_id)")
+          .select("set_no, reps, load_kg, value, metrics, exercise_id, in_circuit, workout_items!inner(workout_id), workout_logs!inner(workout_date, athlete_id)")
           .eq("workout_logs.athlete_id", athleteId)
           .in("exercise_id", ids)
           .neq("workout_items.workout_id", workoutId)
@@ -95,7 +95,7 @@ export async function loadLoggerData(supabase: SupabaseClient, workoutId: string
   const sets = (setRows ?? []) as SetLog[];
 
   // Most recent previous session per exercise: "5 × 100 kg, 5 × 100 kg…"
-  const last = new Map<string, { date: string; sets: { reps: number | null; load_kg: number | null; value: number | null; metrics: Record<string, number | null> }[] }>();
+  const last = new Map<string, { date: string; circuit: boolean; sets: { reps: number | null; load_kg: number | null; value: number | null; metrics: Record<string, number | null> }[] }>();
   type LastRow = {
     set_no: number;
     reps: number | null;
@@ -103,6 +103,7 @@ export async function loadLoggerData(supabase: SupabaseClient, workoutId: string
     value: string | null;
     metrics: Record<string, number | null> | null;
     exercise_id: string;
+    in_circuit?: boolean;
     workout_logs: { workout_date: string };
   };
   // Newest session first (belt and braces: don't rely on the database order alone)
@@ -115,8 +116,10 @@ export async function loadLoggerData(supabase: SupabaseClient, workoutId: string
     const cur = last.get(ex);
     if (cur && cur.date !== date) continue;
     const entry = { reps: r.reps, load_kg: r.load_kg == null ? null : Number(r.load_kg), value: r.value == null ? null : Number(r.value), metrics: r.metrics ?? {} };
-    if (cur) cur.sets.push(entry);
-    else last.set(ex, { date, sets: [entry] });
+    if (cur) {
+      cur.sets.push(entry);
+      if (r.in_circuit) cur.circuit = true;
+    } else last.set(ex, { date, circuit: !!r.in_circuit, sets: [entry] });
   }
 
   const today = todayISO();
@@ -128,6 +131,9 @@ export async function loadLoggerData(supabase: SupabaseClient, workoutId: string
     letter,
     title: blockTitle(list),
     superset: list.length > 1,
+    circuit: list[0]?.circuit ?? null,
+    circuitItemId: list[0]?.circuit ? list[0].id : null,
+    rounds: list[0]?.circuit ? itemLogs.get(list[0].id)?.rounds ?? null : null,
     items: list.map((it): LoggerItem => {
       const il = itemLogs.get(it.id);
       const planned = it.exercise_id ? exercises.get(it.exercise_id) : null;
@@ -192,7 +198,7 @@ export async function loadLoggerData(supabase: SupabaseClient, workoutId: string
               ? "Add your bodyweight in a check-in to see your load."
               : null,
         prev: prev
-          ? `${formatDate(prev.date)}: ` +
+          ? `${formatDate(prev.date)}${prev.circuit ? " (in a circuit)" : ""}: ` +
             prev.sets.map((x) => describeSet(x, fields, units) || "?").join(", ")
           : null,
         fields: fields.map((f) => ({ key: f, unit: unitLabel(f, units, ex.measure === "bodyweight" || !!load?.addedToBodyweight) })),

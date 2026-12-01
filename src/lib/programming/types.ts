@@ -193,6 +193,8 @@ export interface ItemLog {
   done: boolean;
   comment: string | null;
   swap_exercise_id?: string | null;
+  /** Circuit rounds completed (on the circuit's first line) */
+  rounds?: number | null;
   swap_reason?: SwapReason | null;
   swap_note?: string | null;
 }

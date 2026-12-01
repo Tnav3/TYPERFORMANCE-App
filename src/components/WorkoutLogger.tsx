@@ -13,8 +13,9 @@ import { IntensityDial } from "@/components/IntensityDial";
 import { GlossaryChips } from "@/components/GlossaryChips";
 import { LoggerGuide } from "@/components/LoggerGuide";
 import { termsIn, type GlossaryTerm } from "@/lib/glossary";
-import { swapExercise } from "@/app/train/actions";
-import { SWAP_REASONS } from "@/lib/programming/types";
+import { saveRounds, swapExercise } from "@/app/train/actions";
+import { SWAP_REASONS, type Circuit } from "@/lib/programming/types";
+import { CircuitTimer, circuitSummary } from "@/components/CircuitTimer";
 import { ArrowLeftRight, Info, PlayCircle } from "lucide-react";
 import {
   finishWorkout,
@@ -73,6 +74,10 @@ export interface LoggerBlock {
   letter: string;
   title: string | null;
   superset: boolean;
+  /** Run this block as a circuit (timer + rounds) */
+  circuit: Circuit | null;
+  circuitItemId: string | null;
+  rounds: number | null;
   items: LoggerItem[];
 }
 
@@ -187,6 +192,13 @@ export function WorkoutLogger({
   };
 
   const [asTest, setAsTest] = useState<Record<string, boolean>>({});
+  const [timerFor, setTimerFor] = useState<string | null>(null);
+  const timerBlock = blocks.find((b) => b.letter === timerFor && b.circuit);
+  async function setBlockRounds(b: LoggerBlock, n: number | null) {
+    if (!b.circuitItemId || readOnly) return;
+    setBlocks((bs) => bs.map((x) => (x.letter === b.letter ? { ...x, rounds: n } : x)));
+    await saveRounds({ workoutId, athleteId, itemId: b.circuitItemId, rounds: n });
+  }
   const update = (itemId: string, fn: (i: LoggerItem) => LoggerItem) =>
     setBlocks((bs) => bs.map((b) => ({ ...b, items: b.items.map((i) => (i.id === itemId ? fn(i) : i)) })));
 
@@ -277,6 +289,17 @@ export function WorkoutLogger({
 
   return (
     <div className={embedded ? "" : "pb-44"}>
+      {timerBlock?.circuit && (
+        <CircuitTimer
+          circuit={timerBlock.circuit}
+          names={timerBlock.items.filter((i) => i.kind === "exercise").map((i) => i.name)}
+          initialRounds={timerBlock.rounds}
+          onClose={(n) => {
+            setTimerFor(null);
+            if (n !== timerBlock.rounds) setBlockRounds(timerBlock, n);
+          }}
+        />
+      )}
       {/* Progress: one dot per block, running totals */}
       {!embedded && <div className="sticky top-0 z-10 -mx-5 mb-4 border-b border-line bg-ink/95 px-5 py-2.5 backdrop-blur">
         <div className="flex items-center gap-3">
@@ -315,7 +338,37 @@ export function WorkoutLogger({
       <div className="space-y-4">
         {blocks.map((b, bi) => (view === "focus" && bi !== idx ? null :
           <section key={b.letter} className={`rounded-2xl border bg-surface p-3 ${b.superset ? "border-brand/40" : "border-line"}`}>
-            {(b.superset || b.title) && (
+            {b.circuit ? (
+              <div className="mb-3 rounded-xl bg-brand/10 p-3">
+                <p className="text-xs font-semibold uppercase tracking-widest text-brand">
+                  {b.title ? `${b.letter}: ${b.title}` : `Circuit ${b.letter}`}
+                </p>
+                <p className="text-sm font-bold">{circuitSummary(b.circuit, b.items.filter((i) => i.kind === "exercise").length)}</p>
+                <div className="mt-2 flex flex-wrap items-center gap-3">
+                  {!readOnly && (
+                    <button onClick={() => setTimerFor(b.letter)} className="flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 font-black text-white">
+                      <Timer size={18} /> Start timer
+                    </button>
+                  )}
+                  <label className="flex items-center gap-2 text-sm">
+                    Rounds done
+                    <input
+                      key={b.rounds ?? "none"}
+                      defaultValue={b.rounds ?? ""}
+                      inputMode="numeric"
+                      disabled={readOnly}
+                      onBlur={(e) => {
+                        const v = e.target.value.trim();
+                        const n = v === "" ? null : Number(v);
+                        if (n === null || (Number.isInteger(n) && n >= 0 && n <= 500)) if (n !== b.rounds) setBlockRounds(b, n);
+                      }}
+                      className="h-10 w-16 rounded-lg border border-line bg-surface-2 px-2 text-center font-bold"
+                    />
+                  </label>
+                </div>
+                <p className="mt-1 text-xs text-muted">Log your weights below as usual. Circuit sets don&apos;t change your max.</p>
+              </div>
+            ) : (b.superset || b.title) && (
               <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-brand">
                 {b.title ? `${b.letter}: ${b.title}` : `Superset ${b.letter}`}
                 {b.superset && b.title && " · superset"}

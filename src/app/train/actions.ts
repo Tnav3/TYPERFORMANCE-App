@@ -92,8 +92,17 @@ export async function logSet(input: {
   }
   const rpeIn = Number(String(input.values?.rpe ?? "").replace(",", "."));
   if (metrics.rpe == null && rpeIn >= 1 && rpeIn <= 10) metrics.rpe = rpeIn;
+  const { count: circ } = item
+    ? await ctx.supabase
+        .from("workout_items")
+        .select("id", { count: "exact", head: true })
+        .eq("workout_id", item.workout_id)
+        .eq("block", item.block)
+        .not("circuit", "is", null)
+    : { count: 0 };
   const { error: e } = await ctx.supabase.from("set_logs").upsert(
     {
+      in_circuit: !!circ,
       log_id: log.id,
       item_id: input.itemId,
       set_no: input.setNo,
@@ -347,4 +356,18 @@ export async function saveReadiness(input: {
     { onConflict: "athlete_id,checked_on" },
   );
   return error ? { ok: false, error: friendly(error.message) } : { ok: true };
+}
+
+/** Rounds completed in a circuit (stored on the circuit's first line). */
+export async function saveRounds(input: { workoutId: string; athleteId?: string; itemId: string; rounds: number | null }): Promise<Result> {
+  if (!UUID.test(input.workoutId) || !UUID.test(input.itemId)) return { ok: false, error: "Not found." };
+  const r = input.rounds;
+  if (r !== null && (!Number.isInteger(r) || r < 0 || r > 500)) return { ok: false, error: "Rounds must be 0–500." };
+  const ctx = await signedIn();
+  const { log, error } = await ensureLog(ctx, input.workoutId, whoFor(ctx, input.athleteId));
+  if (!log) return { ok: false, error: friendly(error ?? undefined) };
+  const { error: e } = await ctx.supabase
+    .from("item_logs")
+    .upsert({ log_id: log.id, item_id: input.itemId, rounds: r }, { onConflict: "log_id,item_id" });
+  return e ? { ok: false, error: friendly(e.message) } : { ok: true };
 }

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { requireState } from "@/lib/session";
 import { formatDate } from "@/lib/dates";
 import { formatPrescription, itemLabel } from "@/lib/prescription";
+import { circuitSummary } from "@/components/CircuitTimer";
 import { byBlock, ITEM_COLUMNS, SWAP_REASONS, type ItemFields, type ItemLog, type SetLog } from "@/lib/programming/types";
 import { halaxySummary, type HalaxyLine } from "@/lib/programming/halaxy";
 import { CopyText } from "@/components/CopyText";
@@ -136,6 +137,12 @@ export default async function CoachLogPage({ params }: { params: Promise<{ id: s
       <div className="space-y-3">
         {byBlock(list).map(([letter, blk]) => (
           <section key={letter} className="rounded-2xl border border-line bg-surface p-3">
+            {blk[0]?.circuit && (
+              <p className="mb-2 text-xs font-bold uppercase tracking-widest text-brand">
+                Circuit · {circuitSummary(blk[0].circuit, blk.filter((x) => x.kind === "exercise").length)}
+                {notes.get(blk[0].id)?.rounds != null && <span className="text-text"> · {notes.get(blk[0].id)!.rounds} rounds done</span>}
+              </p>
+            )}
             {blk.map((it) => {
               const d = detail(it, blk.length);
               return (

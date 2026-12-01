@@ -3,7 +3,7 @@
 // so the list can update in place. Shared by program days and dated workouts.
 import { revalidatePath } from "next/cache";
 import { FIELD_KEYS, MAX_FIELDS } from "@/lib/programming/fields";
-import { ITEM_COLUMNS, isCategory, type ItemFields, type SetTarget } from "@/lib/programming/types";
+import { ITEM_COLUMNS, isCategory, type Circuit, type ItemFields, type SetTarget } from "@/lib/programming/types";
 import { schemeRow } from "@/lib/programming/schemes";
 import { coachOnly, friendly, UUID } from "@/lib/programming/server";
 
@@ -62,6 +62,8 @@ export interface RowPatch {
   fields?: string[];
   block_title?: string | null;
   is_test?: boolean;
+  /** Set on a block's first line; null turns the circuit off */
+  circuit?: Circuit | null;
 }
 
 function toRow(p: RowPatch): Res<Record<string, unknown>> {
@@ -113,6 +115,17 @@ function toRow(p: RowPatch): Res<Record<string, unknown>> {
   if (p.notes !== undefined) row.notes = p.notes.trim().slice(0, 2000) || null;
   if (p.title !== undefined) row.title = p.title?.trim().slice(0, 80) || null;
   if (p.is_test !== undefined) row.is_test = !!p.is_test;
+  if (p.circuit !== undefined) {
+    if (p.circuit === null) row.circuit = null;
+    else {
+      const c = p.circuit;
+      const int = (v: unknown, lo: number, hi: number) => (v == null || v === "" ? null : Number.isInteger(Number(v)) && Number(v) >= lo && Number(v) <= hi ? Number(v) : NaN);
+      if (!["rounds", "amrap", "emom", "interval"].includes(c.mode)) return { error: "Pick a circuit type." };
+      const out = { mode: c.mode, rounds: int(c.rounds, 1, 50), minutes: int(c.minutes, 1, 90), work_sec: int(c.work_sec, 5, 600), rest_sec: int(c.rest_sec, 0, 600) };
+      if (Object.values(out).some((v) => Number.isNaN(v))) return { error: "Circuit: rounds 1–50, minutes 1–90, work 5–600 s, rest 0–600 s." };
+      row.circuit = out;
+    }
+  }
   if (p.block_title !== undefined) row.block_title = p.block_title?.trim().slice(0, 60) || null;
   // Typing sets/reps/load by hand replaces any loading-scheme plan on this line
   if (p.sets !== undefined || p.reps !== undefined || p.load_type !== undefined) row.set_plan = null;

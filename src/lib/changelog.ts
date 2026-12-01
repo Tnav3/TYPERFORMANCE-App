@@ -9,6 +9,8 @@ export const CHANGELOG: Release[] = [
     version: "0.9.0",
     date: "2026-11-25",
     items: [
+      { who: "client", text: "Circuits: tap Start timer for a full-screen clock (rounds, AMRAP, EMOM or work/rest intervals) that beeps and buzzes on every change and keeps your screen on. Your rounds save, and your history shows when an exercise was done in a circuit." },
+      { who: "coach", text: "Circuits: tick exercises in the builder and tap Circuit, then pick rounds, AMRAP, EMOM or intervals in the block header. The client gets a timer and logs rounds; you see rounds done in their log. Circuit sets never change an e1RM." },
       { who: "coach", text: "Program buyers start as \"program only\": program, trophies, calculators, testing and chat. Check-ins and load, the nutrition guide, macros and meal plans show as 1:1 coaching previews (More > With 1:1 online coaching). Switch anyone with \"Upgrade to 1:1\" in their Features panel." },
       { who: "client", text: "Testing sets: when your coach marks a lift as a testing set, your best set updates your max. Back on a lift after a break? Your loads show as a cautious estimate: build to a top set at RPE 8 and tick \"Count as my test\"." },
       { who: "coach", text: "Testing sets: tick \"Testing set\" on a line in the builder and only that line updates the client's e1RM (barbell lifts; circuits never do). Old maxes: set the cut-off (default 8 weeks) in Settings > Calculator lifts; Keep in mind lists each client's old maxes." },
