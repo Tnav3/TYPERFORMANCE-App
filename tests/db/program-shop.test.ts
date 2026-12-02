@@ -37,6 +37,8 @@ describe("program shop (098)", () => {
     expect((await q(`select status from profiles where id = $1`, [id])).rows[0].status).toBe("active");
     expect((await q(`select count(*)::int n from workouts where athlete_id = $1`, [id])).rows[0].n).toBe(3);
     expect((await q(`select status from shop_purchases where id = $1`, [pur])).rows[0].status).toBe("fulfilled");
+    // Paid on GHL → invite → signs up → program-only buyer (112)
+    expect((await q(`select plan_tier, feat_checkin, feat_program from profiles where id = $1`, [id])).rows[0]).toEqual({ plan_tier: "program", feat_checkin: false, feat_program: true });
   });
   it("only active products are public; clients can't call fulfil or see purchases", async () => {
     await q(`insert into shop_products (program_id, slug, title, price_cents) values ($1, 'hidden-one', 'Hidden', 100)`, [prog]);

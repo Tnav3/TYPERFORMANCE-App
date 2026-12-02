@@ -27,7 +27,7 @@ import { type LoadChartWeek } from "@/components/LoadChart";
 import { CoachLoadCharts } from "@/components/CoachLoadCharts";
 import { WeightChart } from "@/components/WeightChart";
 import { CoachNoteForm } from "@/components/CoachNoteForm";
-import { setAthleteFeature, setAthleteStatus, setPaymentHold, setPlanTier } from "../../actions";
+import { fillDemo, setAthleteFeature, setAthleteStatus, setPaymentHold, setPlanTier } from "../../actions";
 import { FEATURES } from "@/lib/features";
 import { ClientWidgets } from "@/components/ClientWidgets";
 import { loadWidgets } from "@/lib/programming/widgets-data";
@@ -168,6 +168,10 @@ export default async function AthleteDetail({
     ? await supabase.from("body_metrics").select("measured_on, weight_kg").eq("athlete_id", id).not("weight_kg", "is", null).gte("measured_on", addDays(today, -28)).order("measured_on")
     : { data: null };
   const { data: cardRow } = await supabase.from("player_cards").select("overall, tier, stats, updated_on").eq("athlete_id", id).maybeSingle();
+  const isDemo = /demo|review/i.test(p.email ?? "");
+  const { data: demoPrograms } = isDemo
+    ? await supabase.from("programs").select("id, name").eq("archived", false).order("name").limit(300)
+    : { data: null };
   const camp = campStatus({ fight: p.next_fight_date, today, limitKg: limit, weights: (campW ?? []).map((r) => ({ date: r.measured_on as string, kg: Number(r.weight_kg) })) });
 
   return (
@@ -180,6 +184,19 @@ export default async function AthleteDetail({
             <SlidersHorizontal size={15} /> Features <span className="text-xs font-normal text-muted">{FEATURES.filter((f) => p[f.column] !== false).length}/{FEATURES.length}</span>
           </summary>
           <div className="absolute left-0 z-30 mt-2 max-h-[70vh] w-[min(92vw,460px)] overflow-y-auto rounded-2xl border border-line bg-surface shadow-2xl">
+        {isDemo && (
+          <form action={fillDemo} className="space-y-2 border-b border-line bg-brand/10 px-4 py-3">
+            <input type="hidden" name="id" value={id} />
+            <p className="font-bold">Demo account</p>
+            <p className="text-xs text-muted">For the App Store / Google Play reviewer, or showing someone the app: switches everything on, assigns a program from this Monday and adds sample maxes.</p>
+            <div className="flex gap-2">
+              <select name="program_id" required className="min-h-10 min-w-0 flex-1 rounded-lg border border-line bg-surface-2 px-2 text-sm">
+                {(demoPrograms ?? []).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+              </select>
+              <button className="min-h-10 shrink-0 rounded-lg bg-brand px-3 text-xs font-black text-white">Fill with demo data</button>
+            </div>
+          </form>
+        )}
         <form action={setPlanTier} className="flex items-center justify-between gap-3 border-b border-line bg-surface-2 px-4 py-3">
           <input type="hidden" name="id" value={id} />
           <input type="hidden" name="tier" value={p.plan_tier === "program" ? "coaching" : "program"} />
@@ -329,6 +346,9 @@ export default async function AthleteDetail({
         </div>
       </header>
       {camp && <div className="max-w-xl"><FightCampCard s={camp} limitKg={limit} coach /></div>}
+      {pageError && pageError !== "widgets" && pageError !== "feature" && (
+        <p className="mb-3 rounded-xl border border-brand/60 bg-brand/10 px-4 py-3 text-sm font-bold text-brand">{pageError}</p>
+      )}
       {pageError === "widgets" && (
         <p className="mb-3 rounded-xl border border-brand/60 bg-brand/10 px-4 py-3 text-sm font-bold text-brand">Those graphs didn&apos;t save. Please try again.</p>
       )}

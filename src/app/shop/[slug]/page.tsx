@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { isStoreApp } from "@/lib/store-mode";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { LinkedText } from "@/components/LinkedText";
@@ -27,6 +28,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
+  if (await isStoreApp()) redirect("/");
   const p = await load((await params).slug);
   if (!p) notFound();
   const total = totalCents(p.price_cents, p.billing, p.billing_count);

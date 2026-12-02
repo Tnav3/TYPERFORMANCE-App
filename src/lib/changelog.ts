@@ -9,6 +9,8 @@ export const CHANGELOG: Release[] = [
     version: "0.9.0",
     date: "2026-11-25",
     items: [
+      { who: "client", text: "Profile: a Privacy policy link, and Delete my account (removes your login and all your data)." },
+      { who: "coach", text: "App Store prep: store mode (no prices or buy links in the store app), in-app account deletion, a privacy policy page, and \"Fill with demo data\" for reviewer accounts (email containing demo or review). See docs/STORE.md." },
       { who: "coach", text: "Client Programming tab: the Training plan is now one collapsed line (plan, current phase and week, what's next). Open it for the year timeline with phases, fights and assigned blocks." },
       { who: "coach", text: "Builder: a save bar at the bottom shows Saving… / All changes saved with the time, plus a Save button that also saves the box you're still typing in." },
       { who: "client", text: "Videos you send (form checks, chat, tests) now shrink on your phone before they upload, so they send faster on mobile data. Keep the app open while it shrinks. Chat videos are removed 30 days after your coach has replied." },

@@ -91,6 +91,12 @@ export default async function EditProfilePage({ searchParams }: { searchParams: 
           </button>
         </form>
       )}
+      <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted">
+        <Link href="/privacy" className="underline underline-offset-4">Privacy policy</Link>
+        {state === "athlete" && (
+          <Link href="/profile/delete" className="underline underline-offset-4">Delete my account</Link>
+        )}
+      </div>
       {/* Second way out, where the thumb already is */}
       <Link
         href={home}

@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { Logo, Screen } from "@/components/ui";
 import { priceLabel, type Billing } from "@/lib/shop";
+import { redirect } from "next/navigation";
+import { isStoreApp } from "@/lib/store-mode";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Programs · TYPERFORMANCE", description: "Strength and conditioning programs for combat athletes, delivered in the TYPERFORMANCE app." };
@@ -10,6 +12,7 @@ export const metadata: Metadata = { title: "Programs · TYPERFORMANCE", descript
 type P = { slug: string; title: string; tagline: string | null; price_cents: number; currency: string; billing: Billing; billing_count: number | null; weeks: number | null; sessions_per_week: number | null };
 
 export default async function Shop() {
+  if (await isStoreApp()) redirect("/");
   const supabase = await createClient();
   const { data } = await supabase
     .from("shop_products")

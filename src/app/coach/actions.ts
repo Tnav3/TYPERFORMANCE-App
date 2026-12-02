@@ -137,3 +137,14 @@ export async function setPlanTier(formData: FormData) {
   revalidatePath(`/coach/athlete/${id}`);
   if (error || !data?.length) redirect(`/coach/athlete/${id}?error=feature`);
 }
+
+/** Demo account (email contains "demo"/"review"): switch everything on, assign a program, add sample maxes. */
+export async function fillDemo(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  const program = String(formData.get("program_id") ?? "");
+  if (!UUID.test(id) || !UUID.test(program)) return;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("seed_demo_client", { p_athlete: id, p_program: program });
+  revalidatePath(`/coach/athlete/${id}`);
+  redirect(`/coach/athlete/${id}${error ? `?error=${encodeURIComponent(error.message)}` : ""}`);
+}
