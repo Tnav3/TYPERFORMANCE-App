@@ -9,6 +9,8 @@ export const CHANGELOG: Release[] = [
     version: "0.9.0",
     date: "2026-11-25",
     items: [
+      { who: "client", text: "Weekly check-in: rate sleep, energy, soreness, stress and mood (1–5 each). Your overall wellness score works itself out from them." },
+      { who: "coach", text: "Check-ins now show sleep, energy, soreness, stress and mood per week on the client page, with anything at 2 or below highlighted (and named on the Wellness tile). Overall wellness is still 1–10, so graphs and flags work as before." },
       { who: "client", text: "Adding a session is quicker: tap \"Same as a recent session\" to fill in everything but RPE, and pick the start time with one tap (\"Just finished\", your usual times, or set an exact time). Start time now sits next to the day." },
       { who: "client", text: "Profile: a Privacy policy link, and Delete my account (removes your login and all your data)." },
       { who: "coach", text: "App Store prep: store mode (no prices or buy links in the store app), in-app account deletion, a privacy policy page, and \"Fill with demo data\" for reviewer accounts (email containing demo or review). See docs/STORE.md." },

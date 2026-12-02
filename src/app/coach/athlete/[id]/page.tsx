@@ -19,7 +19,7 @@ import {
   weeklyTotals,
   type SessionLite,
 } from "@/lib/load-metrics";
-import { RPE_LABELS, wellnessLabel } from "@/lib/scales";
+import { lowWellnessItems, RPE_LABELS, WELLNESS_ITEMS, wellnessLabel } from "@/lib/scales";
 import type { Profile } from "@/lib/types";
 import { Card, Screen } from "@/components/ui";
 import { TrafficLight } from "@/components/TrafficLight";
@@ -94,7 +94,7 @@ export default async function AthleteDetail({
     supabase
       .from("weekly_checkins")
       .select(
-        "week_start, wellness, bodyweight_kg, niggle, niggle_note, submitted_at",
+        "week_start, wellness, bodyweight_kg, niggle, niggle_note, submitted_at, sleep, energy, soreness, stress, mood",
       )
       .eq("athlete_id", id)
       .gte("week_start", first),
@@ -376,7 +376,7 @@ export default async function AthleteDetail({
           value={ck(lastWeek) ? `${ck(lastWeek)!.wellness}/10` : "–"}
           sub={
             ck(lastWeek)
-              ? wellnessLabel(ck(lastWeek)!.wellness)
+              ? (lowWellnessItems(ck(lastWeek)!) ?? wellnessLabel(ck(lastWeek)!.wellness))
               : "not submitted"
           }
         />
@@ -452,6 +452,15 @@ export default async function AthleteDetail({
                 <span className="text-sm">Load <b>{cur.load}</b>{w !== thisWeek && <span className="ml-1 text-xs text-muted">{formatChange(tl.changePct)}</span>}</span>
                 <span className="text-sm text-muted">{cur.count} sess · {cur.minutes} min</span>
                 <span className="text-sm text-muted">{c ? `wellness ${c.wellness}/10` : "no check-in"}</span>
+                {c && c.sleep != null && (
+                  <span className="text-xs text-muted" title="Sleep · Energy · Soreness · Stress · Mood (1–5, 5 = best)">
+                    {WELLNESS_ITEMS.map((it) => (
+                      <span key={it.key} className={`mr-1.5 ${(c[it.key] ?? 5) <= 2 ? "font-bold text-warn" : ""}`}>
+                        {it.label.slice(0, 2)} {c[it.key]}
+                      </span>
+                    ))}
+                  </span>
+                )}
                 {c?.bodyweight_kg != null && <span className="text-sm text-muted">{Number(c.bodyweight_kg)} kg</span>}
                 {c?.niggle && <span className="rounded bg-warn/15 px-1.5 text-xs font-bold text-warn">Niggle</span>}
                 {n && <span className="rounded bg-surface-2 px-1.5 text-xs text-muted">Note</span>}

@@ -1,4 +1,5 @@
 // Validates session and weekly check-in forms. Pure: unit-tested.
+import { WELLNESS_ITEMS, wellnessFromItems, type WellnessKey } from "./scales";
 import { isLoggableDate, isEditableWeek } from "./week";
 
 type FormLike = { get(name: string): FormDataEntryValue | null };
@@ -88,6 +89,11 @@ export interface CheckinInput {
   bodyweight_kg: number | null;
   niggle: boolean;
   niggle_note: string | null;
+  sleep?: number | null;
+  energy?: number | null;
+  soreness?: number | null;
+  stress?: number | null;
+  mood?: number | null;
 }
 export type CheckinErrors = Partial<Record<keyof CheckinInput, string>>;
 
@@ -100,14 +106,25 @@ export function validateCheckin(
   if (!isEditableWeek(week_start, todayISO))
     e.week_start = "That week can't be edited";
 
-  const wellness = num(form.get("wellness"));
-  if (
+  // The 5 ratings (1–5). When sent, all are needed and they set the overall score.
+  const items: Partial<Record<WellnessKey, number>> = {};
+  let anyItem = false;
+  for (const it of WELLNESS_ITEMS) {
+    const x = num(form.get(it.key));
+    if (x == null) continue;
+    anyItem = true;
+    if (!Number.isInteger(x) || x < 1 || x > 5) e.wellness = "Rate each one 1–5";
+    else items[it.key] = x;
+  }
+  if (anyItem && Object.keys(items).length < WELLNESS_ITEMS.length && !e.wellness) e.wellness = "Rate all five: sleep, energy, soreness, stress and mood";
+  const wellness = anyItem ? wellnessFromItems(items) : num(form.get("wellness"));
+  if (!e.wellness && (
     wellness == null ||
     Number.isNaN(wellness) ||
     !Number.isInteger(wellness) ||
     wellness < 1 ||
     wellness > 10
-  )
+  ))
     e.wellness = "Rate your week 1–10";
 
   const bw = num(form.get("bodyweight_kg"));
@@ -135,6 +152,7 @@ export function validateCheckin(
       bodyweight_kg,
       niggle,
       niggle_note,
+      ...(anyItem ? items : {}),
     },
   };
 }

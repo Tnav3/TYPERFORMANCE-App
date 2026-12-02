@@ -62,7 +62,7 @@ export default async function WeekPage({
         .order("start_time"),
       supabase
         .from("weekly_checkins")
-        .select("wellness, bodyweight_kg, niggle, niggle_note, submitted_at")
+        .select("wellness, bodyweight_kg, niggle, niggle_note, submitted_at, sleep, energy, soreness, stress, mood")
         .eq("athlete_id", user!.id)
         .eq("week_start", start)
         .maybeSingle(),

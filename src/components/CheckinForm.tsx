@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useState, useTransition } from "react";
 import { saveCheckin, type CheckinFormState } from "@/app/week/actions";
-import { wellnessLabel } from "@/lib/scales";
+import { WELLNESS_ITEMS, wellnessFromItems, wellnessLabel, type WellnessKey } from "@/lib/scales";
 import { Alert, Button } from "./ui";
 import { useClearableErrors } from "@/lib/use-clearable-errors";
 
@@ -11,6 +11,11 @@ export interface ExistingCheckin {
   niggle: boolean;
   niggle_note: string | null;
   submitted_at: string;
+  sleep?: number | null;
+  energy?: number | null;
+  soreness?: number | null;
+  stress?: number | null;
+  mood?: number | null;
 }
 
 export function CheckinForm({
@@ -29,9 +34,16 @@ export function CheckinForm({
     {},
   );
   const [, startTransition] = useTransition();
-  const [wellness, setWellness] = useState<number | null>(
-    existing?.wellness ?? null,
-  );
+  const [items, setItems] = useState<Partial<Record<WellnessKey, number>>>(() => {
+    const o: Partial<Record<WellnessKey, number>> = {};
+    for (const it of WELLNESS_ITEMS) {
+      const v = existing?.[it.key];
+      if (typeof v === "number") o[it.key] = v;
+    }
+    return o;
+  });
+  // Old check-ins (before the 5 ratings) keep their overall score until re-rated
+  const wellness = wellnessFromItems(items) ?? (Object.keys(items).length ? null : (existing?.wellness ?? null));
   const [niggle, setNiggle] = useState(existing?.niggle ?? false);
   const [bw, setBw] = useState(
     existing?.bodyweight_kg != null
@@ -80,48 +92,53 @@ export function CheckinForm({
       <input type="hidden" name="wellness" value={wellness ?? ""} />
       <input type="hidden" name="niggle" value={niggle ? "yes" : "no"} />
 
-      {/* Wellness 1–10 */}
+      {/* Wellness: 5 ratings, 1–5 (5 = best); overall 1–10 worked out from them */}
       <div className="mb-5">
         <div className="mb-2 flex items-baseline justify-between">
-          <span className="text-sm font-semibold">Overall wellness</span>
+          <span className="text-sm font-semibold">This week</span>
           <span className="text-sm text-muted">
             {wellness ? (
               <>
-                <b className="text-text">{wellness}</b> ·{" "}
-                {wellnessLabel(wellness)}
+                Overall <b className="text-text">{wellness}</b>/10 · {wellnessLabel(wellness)}
               </>
             ) : (
-              "Sleep, soreness, stress, mood"
+              "Tap one for each"
             )}
           </span>
         </div>
-        <div className="grid grid-cols-10 gap-1">
-          {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
-            <button
-              key={n}
-              type="button"
-              aria-pressed={wellness === n}
-              onClick={() => {
-                setWellness(n);
-                clear("wellness");
-              }}
-              className={`min-h-11 rounded-lg border text-sm font-bold ${
-                wellness === n
-                  ? "border-brand bg-brand text-white"
-                  : "border-line bg-surface-2 text-muted"
-              }`}
-            >
-              {n}
-            </button>
+        <div className="space-y-3">
+          {WELLNESS_ITEMS.map((it) => (
+            <div key={it.key}>
+              <input type="hidden" name={it.key} value={items[it.key] ?? ""} />
+              <div className="mb-1 flex items-baseline justify-between text-xs">
+                <span className="font-bold text-text">{it.label}</span>
+                <span className="text-muted">
+                  1 {it.low} · 5 {it.high}
+                </span>
+              </div>
+              <div className="grid grid-cols-5 gap-1.5" role="group" aria-label={it.label}>
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    aria-pressed={items[it.key] === n}
+                    aria-label={`${it.label} ${n}`}
+                    onClick={() => {
+                      setItems((m) => ({ ...m, [it.key]: n }));
+                      clear("wellness");
+                    }}
+                    className={`min-h-11 rounded-lg border text-sm font-bold ${
+                      items[it.key] === n ? "border-brand bg-brand text-white" : "border-line bg-surface-2 text-muted"
+                    }`}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
-        <div className="mt-1 flex justify-between text-xs text-muted">
-          <span>Awful</span>
-          <span>Great</span>
-        </div>
-        {err("wellness") && (
-          <p className="mt-1 text-sm text-brand">{err("wellness")}</p>
-        )}
+        {err("wellness") && <p className="mt-1 text-sm text-brand">{err("wellness")}</p>}
       </div>
 
       {/* Bodyweight */}
