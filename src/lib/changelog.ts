@@ -9,6 +9,7 @@ export const CHANGELOG: Release[] = [
     version: "0.9.0",
     date: "2026-11-25",
     items: [
+      { who: "client", text: "Adding a session is quicker: tap \"Same as a recent session\" to fill in everything but RPE, and pick the start time with one tap (\"Just finished\", your usual times, or set an exact time). Start time now sits next to the day." },
       { who: "client", text: "Profile: a Privacy policy link, and Delete my account (removes your login and all your data)." },
       { who: "coach", text: "App Store prep: store mode (no prices or buy links in the store app), in-app account deletion, a privacy policy page, and \"Fill with demo data\" for reviewer accounts (email containing demo or review). See docs/STORE.md." },
       { who: "coach", text: "Client Programming tab: the Training plan is now one collapsed line (plan, current phase and week, what's next). Open it for the year timeline with phases, fights and assigned blocks." },

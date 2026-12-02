@@ -5,7 +5,7 @@ import { todayISO } from "@/lib/dates";
 import { isEditableWeek, isLoggableDate, mondayOf, weekDays } from "@/lib/week";
 import { getCatalog } from "@/lib/catalog";
 import { Heading, Screen, BackLink } from "@/components/ui";
-import { SessionForm } from "@/components/SessionForm";
+import { SessionForm, type RecentSession } from "@/components/SessionForm";
 
 export default async function NewSessionPage({
   params,
@@ -26,6 +26,22 @@ export default async function NewSessionPage({
   const defaultDay =
     day && days.includes(day) && isLoggableDate(day, today) ? day : undefined;
 
+  // Recent sessions, for one-tap "repeat" and the start-time shortcuts
+  const { data: recentRows } = await supabase
+    .from("training_sessions")
+    .select("discipline_id, session_type_id, duration_min, start_time")
+    .eq("athlete_id", profile.id)
+    .order("session_date", { ascending: false })
+    .order("start_time", { ascending: false })
+    .limit(40);
+  const recent: RecentSession[] = [];
+  for (const r of recentRows ?? []) {
+    const time = String(r.start_time).slice(0, 5);
+    if (recent.some((x) => x.discipline_id === r.discipline_id && x.session_type_id === r.session_type_id && x.duration_min === r.duration_min && x.time === time)) continue;
+    recent.push({ discipline_id: r.discipline_id, session_type_id: r.session_type_id, duration_min: r.duration_min, time });
+    if (recent.length >= 4) break;
+  }
+
   return (
     <Screen>
       <BackLink href={`/week/${start}`} label="Back to week" />
@@ -37,6 +53,7 @@ export default async function NewSessionPage({
         today={today}
         catalog={await getCatalog(supabase)}
         defaultDay={defaultDay}
+        recent={recent}
       />
     </Screen>
   );

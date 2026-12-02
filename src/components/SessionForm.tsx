@@ -11,6 +11,20 @@ import { dayMonth, dayShort } from "@/lib/week";
 import { Alert, Button } from "./ui";
 import { useClearableErrors } from "@/lib/use-clearable-errors";
 
+/** A recent session the client can repeat with one tap (everything but RPE). */
+export interface RecentSession {
+  discipline_id: string;
+  session_type_id: string;
+  duration_min: number;
+  time: string; // HH:MM
+}
+
+const fmt12 = (t: string) => {
+  const [h, m] = t.split(":").map(Number);
+  return `${((h + 11) % 12) + 1}${m ? `:${String(m).padStart(2, "0")}` : ""}${h < 12 ? "am" : "pm"}`;
+};
+const DEFAULT_TIMES = ["06:00", "07:00", "09:00", "12:00", "17:00", "18:00", "19:00"];
+
 export interface ExistingSession {
   id: string;
   session_date: string;
@@ -79,6 +93,7 @@ export function SessionForm({
   catalog,
   existing,
   defaultDay,
+  recent = [],
 }: {
   week: string;
   days: string[];
@@ -86,6 +101,7 @@ export function SessionForm({
   catalog: CatalogDiscipline[];
   existing?: ExistingSession;
   defaultDay?: string;
+  recent?: RecentSession[];
 }) {
   const [state, action, pending] = useActionState<SessionFormState, FormData>(
     saveSession,
@@ -126,6 +142,36 @@ export function SessionForm({
 
   const load = rpe && duration ? sessionLoad(rpe, duration) : null;
 
+  const nameOf = (r: RecentSession) => {
+    const d = catalog.find((x) => x.id === r.discipline_id);
+    const t = d?.types.find((x) => x.id === r.session_type_id);
+    return d && t ? `${t.name}` : null;
+  };
+  const repeatable = recent.filter((r) => nameOf(r));
+  function repeat(r: RecentSession) {
+    setDisc(r.discipline_id);
+    setType(r.session_type_id);
+    setDuration(r.duration_min);
+    setCustom(!DURATION_PRESETS.includes(r.duration_min));
+    setTime(r.time);
+    (["discipline_id", "session_type_id", "duration_min", "start_time"] as const).forEach((k) => clear(k));
+  }
+  // Start-time shortcuts: "just finished" (today), then their usual times, then common ones
+  const usual = [...new Set(recent.map((r) => r.time))];
+  const quickTimes = [...new Set([...usual, ...DEFAULT_TIMES])].slice(0, 7).sort();
+  const justFinished = (() => {
+    if (date !== today) return null;
+    const now = new Date();
+    const mins = now.getHours() * 60 + now.getMinutes() - (duration ?? 60);
+    if (mins < 0) return null;
+    const r = Math.floor(mins / 5) * 5;
+    return `${String(Math.floor(r / 60)).padStart(2, "0")}:${String(r % 60).padStart(2, "0")}`;
+  })();
+  const pickTime = (t: string) => {
+    setTime(t);
+    clear("start_time");
+  };
+
   function onSubmit(ev: React.FormEvent<HTMLFormElement>) {
     ev.preventDefault();
     const fd = new FormData(ev.currentTarget);
@@ -142,6 +188,25 @@ export function SessionForm({
         <input type="hidden" name="session_type_id" value={type} />
         <input type="hidden" name="duration_min" value={duration ?? ""} />
         <input type="hidden" name="rpe" value={rpe ?? ""} />
+
+        {!existing && repeatable.length > 0 && (
+          <Section title="Same as a recent session?">
+            <div className="flex flex-wrap gap-2">
+              {repeatable.map((r, i) => {
+                const on = disc === r.discipline_id && type === r.session_type_id && duration === r.duration_min && time === r.time;
+                return (
+                  <Chip key={i} selected={on} onClick={() => repeat(r)} className="py-1.5 text-left text-sm">
+                    <span className="block text-text">{nameOf(r)}</span>
+                    <span className="block text-xs font-normal">
+                      {catalog.find((x) => x.id === r.discipline_id)?.name} · {r.duration_min} min · {fmt12(r.time)}
+                    </span>
+                  </Chip>
+                );
+              })}
+            </div>
+            <p className="mt-1.5 text-xs text-muted">Fills in everything except how hard it was.</p>
+          </Section>
+        )}
 
         <Section title="Day" error={err("session_date")}>
           <div className="grid grid-cols-7 gap-1.5">
@@ -163,6 +228,39 @@ export function SessionForm({
               </Chip>
             ))}
           </div>
+        </Section>
+
+        <Section title="Start time" error={err("start_time")}>
+          <div className="mb-2 flex flex-wrap gap-2">
+            {justFinished && (
+              <Chip selected={time === justFinished} onClick={() => pickTime(justFinished)} className="text-sm">
+                Just finished ({fmt12(justFinished)})
+              </Chip>
+            )}
+            {quickTimes.map((t) => (
+              <Chip key={t} selected={time === t} onClick={() => pickTime(t)} className="min-w-16 text-sm">
+                {fmt12(t)}
+              </Chip>
+            ))}
+          </div>
+          <input
+            type="time"
+            name="start_time"
+            value={time}
+            aria-invalid={!!err("start_time")}
+            onChange={(ev) => {
+              setTime(ev.target.value);
+              clear("start_time");
+            }}
+            className={`min-h-12 w-full rounded-xl border bg-surface-2 px-4 text-text focus:border-brand focus:outline-none ${
+              err("start_time") || !time ? "border-warn/70" : "border-line"
+            }`}
+          />
+          {!time && !err("start_time") && (
+            <p className="mt-1.5 text-sm text-muted">
+              Tap a time, or set an exact one. Needed to save.
+            </p>
+          )}
         </Section>
 
         <Section title="Discipline" error={err("discipline_id")}>
@@ -277,27 +375,6 @@ export function SessionForm({
               <span>10 Max</span>
             </div>
           </div>
-        </Section>
-
-        <Section title="Start time" error={err("start_time")}>
-          <input
-            type="time"
-            name="start_time"
-            value={time}
-            aria-invalid={!!err("start_time")}
-            onChange={(ev) => {
-              setTime(ev.target.value);
-              clear("start_time");
-            }}
-            className={`min-h-12 w-full rounded-xl border bg-surface-2 px-4 text-text focus:border-brand focus:outline-none ${
-              err("start_time") || !time ? "border-warn/70" : "border-line"
-            }`}
-          />
-          {!time && !err("start_time") && (
-            <p className="mt-1.5 text-sm text-muted">
-              When did the session start? Needed to save.
-            </p>
-          )}
         </Section>
 
         <Section title="Notes (optional)" error={err("notes")}>
