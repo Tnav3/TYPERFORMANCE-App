@@ -28,11 +28,15 @@ export async function PhotoGallery({ supabase, athleteId, back }: { supabase: Su
                 {url.get(p.path) && <img src={url.get(p.path)!} alt={`${p.pose} ${date}`} className="aspect-[3/4] w-full object-cover" loading="lazy" />}
                 <figcaption className="flex items-center justify-between px-2 py-1 text-[11px] capitalize text-muted">
                   {p.pose}
-                  <form action={deletePhoto}>
-                    <input type="hidden" name="id" value={p.id} />
-                    <input type="hidden" name="back" value={back} />
-                    <button className="min-h-8 px-1 underline">Delete</button>
-                  </form>
+                  <details className="relative">
+                    <summary className="flex min-h-10 cursor-pointer list-none items-center px-2 underline">Delete</summary>
+                    <form action={deletePhoto} className="absolute bottom-full right-0 z-10 mb-1 w-40 rounded-xl border border-line bg-surface p-2 text-xs normal-case text-text shadow-lg">
+                      <input type="hidden" name="id" value={p.id} />
+                      <input type="hidden" name="back" value={back} />
+                      <p className="mb-1.5">Delete this photo for good?</p>
+                      <button className="min-h-9 w-full rounded-lg border border-brand/60 font-bold text-brand">Yes, delete</button>
+                    </form>
+                  </details>
                 </figcaption>
               </figure>
             ))}

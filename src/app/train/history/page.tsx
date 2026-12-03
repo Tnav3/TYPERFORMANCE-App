@@ -24,14 +24,22 @@ export default async function HistoryPage() {
   return (
     <Screen>
       <Heading sub="Tap an exercise for your trend and personal bests.">My progress</Heading>
-      <div className="mb-4 flex flex-wrap gap-3 text-sm">
-        {hasFeature(profile, "bodyweight") && (
-          <Link href="/bodyweight" className="font-bold text-brand">Bodyweight →</Link>
-        )}
-        {hasFeature(profile, "leaderboard") && (
-          <Link href="/train/leaderboard" className="font-bold text-brand">Leaderboards →</Link>
-        )}
-      </div>
+      {/* Everything progress-related in one place */}
+      <nav aria-label="More progress" className="-mx-1 mb-4 flex flex-wrap gap-2 text-sm">
+        {[
+          [hasFeature(profile, "testing"), "/tests", "Tests"],
+          [hasFeature(profile, "bodyweight"), "/bodyweight", "Bodyweight"],
+          [hasFeature(profile, "photos"), "/photos", "Photos"],
+          [hasFeature(profile, "leaderboard"), "/train/leaderboard", "Leaderboards"],
+          [true, "/trophies", "Trophies"],
+        ]
+          .filter(([on]) => on)
+          .map(([, href, label]) => (
+            <Link key={href as string} href={href as string} className="flex min-h-10 items-center rounded-full border border-line bg-surface px-4 font-bold">
+              {label as string}
+            </Link>
+          ))}
+      </nav>
       {(badges ?? []).length > 0 && (
         <Link href="/trophies" className="mb-5 flex items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3">
           <span className="text-xl" aria-hidden>🏅</span>

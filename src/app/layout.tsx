@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { AppFeedback } from "@/components/AppFeedback";
 import { ViewAsBanner } from "@/components/ViewAsBanner";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
@@ -30,6 +32,9 @@ export default function RootLayout({
   return (
     <html lang="en-AU">
       <body className="antialiased">
+        <Suspense fallback={null}>
+          <AppFeedback />
+        </Suspense>
         <ViewAsBanner />
         {children}
       </body>

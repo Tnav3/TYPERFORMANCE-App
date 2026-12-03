@@ -40,7 +40,14 @@ export default async function NotesPage({ searchParams }: { searchParams: Promis
           <p className="whitespace-pre-line text-sm">{n.body}</p>
           <div className="mt-2 flex gap-4 text-xs">
             <Link href={`/notes?edit=${n.id}`} className="text-muted underline">Edit</Link>
-            <form action={deleteNote}><input type="hidden" name="id" value={n.id} /><button className="text-brand">Delete</button></form>
+            <details>
+              <summary className="cursor-pointer list-none text-brand">Delete</summary>
+              <form action={deleteNote} className="mt-1 flex items-center gap-2">
+                <input type="hidden" name="id" value={n.id} />
+                <span className="text-muted">Delete this note?</span>
+                <button className="min-h-9 rounded-lg border border-brand/60 px-3 font-bold text-brand">Yes, delete</button>
+              </form>
+            </details>
           </div>
         </Card>
       ))}

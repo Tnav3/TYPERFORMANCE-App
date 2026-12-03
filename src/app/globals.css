@@ -92,3 +92,22 @@ textarea {
   .print-sheet * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 @page { margin: 12mm; }
+
+/* App-wide feedback (AppFeedback.tsx): page-change bar and busy submit buttons */
+@keyframes app-progress {
+  0% { width: 0; }
+  20% { width: 45%; }
+  60% { width: 75%; }
+  100% { width: 92%; }
+}
+.app-progress {
+  animation: app-progress 6s cubic-bezier(0.1, 0.7, 0.3, 1) forwards;
+}
+[data-busy] {
+  opacity: 0.55;
+  pointer-events: none;
+  cursor: progress;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-progress { animation: none; width: 60%; }
+}

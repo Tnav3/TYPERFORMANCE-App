@@ -116,7 +116,7 @@ export default async function TrainPage() {
 
 
       {missed.length > 0 && (
-        <section className="mb-6 space-y-2">
+        <section id="missed" className="mb-6 scroll-mt-4 space-y-2">
           <h2 className="text-xs font-semibold uppercase tracking-widest text-warn">Not logged yet</h2>
           {missed.slice(0, 2).map((w) => <Row key={w.id} w={w} />)}
           {missed.length > 2 && (

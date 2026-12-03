@@ -71,13 +71,16 @@ export default async function AthleteHome() {
   const programOn = hasFeature(profile, "program");
   const menu = await clientMenu(supabase, profile, user!.id, today);
   const weekEnd = addDays(thisWeek, 6);
-  const [{ data: weekRows }, { data: weekLogs }, { data: soon }] = programOn
+  const [{ data: weekRows }, { data: weekLogs }, { data: soon }, { data: recentRows }, { data: recentLogs }] = programOn
     ? await Promise.all([
         supabase.rpc("my_workouts", { p_from: thisWeek, p_to: weekEnd }),
         supabase.from("workout_logs").select("workout_id, completed_at").eq("athlete_id", user!.id).gte("workout_date", thisWeek).lte("workout_date", weekEnd),
         supabase.rpc("my_workouts", { p_from: addDays(today, 1), p_to: addDays(today, 21) }),
+        // the last 3 days, for "missed" on Home
+        supabase.rpc("my_workouts", { p_from: addDays(today, -3), p_to: addDays(today, -1) }),
+        supabase.from("workout_logs").select("workout_id, completed_at").eq("athlete_id", user!.id).gte("workout_date", addDays(today, -3)).lt("workout_date", today),
       ])
-    : [{ data: [] }, { data: [] }, { data: [] }];
+    : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }];
   type W = { id: string; title: string; workout_date: string };
   const week = (weekRows ?? []) as W[];
   const logBy = new Map((weekLogs ?? []).map((l) => [l.workout_id, l]));
@@ -112,7 +115,20 @@ export default async function AthleteHome() {
   const fightToLog = on.fights && profile.next_fight_date && profile.next_fight_date < today;
   const nextFight = plannedFights.find((f) => !f.past);
   const showLastWeek = on.checkin && !prev.submitted && todayISO(new Date(profile.created_at)) < thisWeek;
+  // Most recent workout from the last 3 days that wasn't finished: do it now or move it
+  const doneRecent = new Set((recentLogs ?? []).filter((l) => l.completed_at).map((l) => l.workout_id));
+  const missed = ((recentRows ?? []) as W[])
+    .filter((w) => !doneRecent.has(w.id))
+    .sort((x, y) => y.workout_date.localeCompare(x.workout_date));
   const todo: { href: string; title: string; sub: string; tone: "warn" | "brand" | "plain" }[] = [
+    ...(missed.length
+      ? [{
+          href: "/train#missed",
+          title: `Not done: ${missed[0].title}`,
+          sub: `${missed[0].workout_date === addDays(today, -1) ? "Yesterday" : formatDate(missed[0].workout_date)} · tap to do it or move it${missed.length > 1 ? ` (+${missed.length - 1} more)` : ""}`,
+          tone: "warn" as const,
+        }]
+      : []),
     ...(menu.formsDue > 0 ? [{ href: "/forms", title: menu.formsDue === 1 ? "Check-in due" : `${menu.formsDue} check-ins due`, sub: "Takes about 2 minutes", tone: "warn" as const }] : []),
     ...(showLastWeek ? [{ href: `/week/${lastWeek}`, title: "Finish last week's check-in", sub: `${prev.count} session${prev.count === 1 ? "" : "s"} logged`, tone: "warn" as const }] : []),
     ...(fightToLog ? [{ href: "/fights#log", title: "How did your fight go?", sub: `${formatDate(profile.next_fight_date!)} · log the result`, tone: "brand" as const }] : []),

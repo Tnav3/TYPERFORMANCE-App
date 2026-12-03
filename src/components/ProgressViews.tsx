@@ -1,5 +1,6 @@
 // Progress screens shared by the client and the coach.
 import Link from "next/link";
+import { ListSearch } from "./ListSearch";
 import { formatDate } from "@/lib/dates";
 import { dayMonth } from "@/lib/week";
 import { repPRs, rollingAverage, sessions, type LoggedSet } from "@/lib/programming/history";
@@ -34,9 +35,11 @@ export function ExerciseList({
     .sort((a, b) => (b.last ?? "").localeCompare(a.last ?? ""));
   if (!list.length) return <p className="text-muted">Nothing logged yet. Finish a workout and your history shows here.</p>;
   return (
-    <div className="space-y-2">
+    <>
+    {list.length > 8 && <ListSearch listId="exercise-list" placeholder="Find an exercise" />}
+    <div id="exercise-list" className="space-y-2">
       {list.map((x) => (
-        <Link key={x.key} href={`${hrefBase}/${x.key}`} className="block">
+        <Link key={x.key} href={`${hrefBase}/${x.key}`} data-name={x.name.toLowerCase()} className="block">
           <Card className="!p-3 hover:border-muted">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
@@ -59,6 +62,7 @@ export function ExerciseList({
         </Link>
       ))}
     </div>
+    </>
   );
 }
 

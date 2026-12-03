@@ -9,6 +9,10 @@ export const CHANGELOG: Release[] = [
     version: "0.9.0",
     date: "2026-11-25",
     items: [
+      { who: "client", text: "Workouts: your screen now stays on while you log, and the rest timer beeps at 3-2-1 and when rest is up (iPhones included)." },
+      { who: "client", text: "On slow gym wifi the app now shows it's working: a thin bar at the top while a page loads, and the button you tapped dims until the save is done, so nothing gets saved twice." },
+      { who: "client", text: "Home shows a workout from the last 3 days that wasn't done, so you can do it or move it. Progress now links to tests, bodyweight, photos, leaderboards and trophies, and has a search box once you've logged more than 8 exercises." },
+      { who: "client", text: "Deleting a progress photo or a note now asks you to confirm first." },
       { who: "coach", text: "Fixed: tapping Got it on a help tip while viewing as a client showed an error. Tips no longer show to you in that view." },
       { who: "coach", text: "View as client now lets you log for them: their workout (as before), the pre-workout readiness check, and their weekly training sessions (add, edit, delete). Finishing a workout for a client now also adds it to their weekly load, which it silently didn't before. Profile, check-in and everything else stay read-only." },
       { who: "client", text: "New test: Staged time to exhaustion on the Assault Bike. The app runs it for you: safety check, a 6-minute structured warm-up, then a target RPM that starts at 60 and goes up 10 every 2 minutes, with beeps and a countdown. Tap Stop when you can't hold it, and your time, stage and peak cadence are saved. Connect a heart-rate strap to record your max heart rate." },

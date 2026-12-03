@@ -16,6 +16,7 @@ import { termsIn, type GlossaryTerm } from "@/lib/glossary";
 import { saveRounds, swapExercise } from "@/app/train/actions";
 import { SWAP_REASONS, type Circuit } from "@/lib/programming/types";
 import { CircuitTimer, circuitSummary } from "@/components/CircuitTimer";
+import { beep, keepAwake, unlockAudio } from "@/lib/sound";
 import { ArrowLeftRight, Info, PlayCircle } from "lucide-react";
 import {
   finishWorkout,
@@ -147,13 +148,29 @@ export function WorkoutLogger({
     return () => clearInterval(t);
   }, [rest, clock]);
   const restLeft = rest ? Math.max(0, Math.ceil((rest.until - now) / 1000)) : 0;
+  // Rest beeps: short at 3-2-1, long when it's up (sound works on iPhone after the first tap)
   useEffect(() => {
-    if (rest && restLeft === 0) {
-      if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate?.([200, 100, 200]);
+    if (!rest) return;
+    if (restLeft === 0) {
+      beep(1000, 500);
       const t = setTimeout(() => setRest(null), 1500);
       return () => clearTimeout(t);
     }
+    if (restLeft <= 3) beep(660, 120);
   }, [rest, restLeft]);
+
+  // Keep the screen on while logging, and unlock sound on the first tap
+  const live = !finished && !readOnly && !embedded;
+  useEffect(() => {
+    if (!live) return;
+    const release = keepAwake();
+    const unlock = () => unlockAudio();
+    document.addEventListener("pointerdown", unlock);
+    return () => {
+      release();
+      document.removeEventListener("pointerdown", unlock);
+    };
+  }, [live]);
 
   const { total, done } = useMemo(() => {
     let total = 0;
