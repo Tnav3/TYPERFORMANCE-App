@@ -54,6 +54,7 @@ describe("test definitions", () => {
       "mas_row_5min",
       "mas_ski_5min",
       "wingate_30s",
+      "assault_tte",
     ]);
     const fd = await q(
       `select key from test_definitions where mode = 'forcedecks' order by sort_order`,

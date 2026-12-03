@@ -337,14 +337,16 @@ export async function saveReadiness(input: {
   stress: number;
   motivation: number;
   sleepHours?: number | null;
+  athleteId?: string;
 }): Promise<Result> {
   const vals = [input.sleep, input.energy, input.soreness, input.stress, input.motivation];
   if (!vals.every((v) => Number.isInteger(v) && v >= 1 && v <= 5)) return { ok: false, error: "Answer each question." };
   const hours = input.sleepHours == null || Number.isNaN(input.sleepHours) ? null : Math.min(16, Math.max(0, Math.round(input.sleepHours * 2) / 2));
-  const { supabase, user } = await signedIn();
+  const ctx = await signedIn();
+  const { supabase } = ctx;
   const { error } = await supabase.from("readiness").upsert(
     {
-      athlete_id: user.id,
+      athlete_id: whoFor(ctx, input.athleteId),
       checked_on: todayISO(),
       sleep: input.sleep,
       energy: input.energy,

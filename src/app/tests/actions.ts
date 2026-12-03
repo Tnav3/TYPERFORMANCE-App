@@ -214,3 +214,21 @@ export async function updateTestDefinition(fd: FormData) {
   revalidatePath(`/tests/${key}`);
   redirect(`/coach/settings/tests?saved=${key}#${key}`);
 }
+
+/** Coach: the staged TTE protocol (warm-up lines "seconds rpm label", start/step RPM, stage length, stop rule). */
+export async function saveTteProtocol(fd: FormData) {
+  const { supabase, isCoach } = await ctx();
+  if (!isCoach) redirect("/tests/assault_tte");
+  const { cleanProtocol } = await import("@/lib/tte");
+  const warmup = String(fd.get("warmup") ?? "")
+    .split("\n")
+    .map((l) => l.trim().match(/^(\d+)\s+(\d+)\s*(.*)$/))
+    .filter((m): m is RegExpMatchArray => !!m)
+    .map((m) => ({ s: Number(m[1]), rpm: Number(m[2]), label: m[3] || "Warm-up" }));
+  const num = (k: string) => Number(fd.get(k));
+  const p = cleanProtocol({ warmup, start_rpm: num("start_rpm"), step_rpm: num("step_rpm"), stage_s: num("stage_s"), drop_rpm: num("drop_rpm"), drop_s: num("drop_s") });
+  await supabase.from("app_settings").update({ tte_protocol: p }).eq("id", true);
+  revalidatePath("/tests/assault_tte/run");
+  const ath = String(fd.get("athlete") ?? "");
+  redirect(`/tests/assault_tte/run?saved=1${/^[0-9a-f-]{36}$/i.test(ath) ? `&athlete=${ath}` : ""}`);
+}

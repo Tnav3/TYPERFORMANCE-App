@@ -1,7 +1,9 @@
 "use server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { VIEW_AS_COOKIE, VIEW_AS_UUID } from "@/lib/view-as";
 import { todayISO } from "@/lib/dates";
 import { mondayOf, isLoggableDate } from "@/lib/week";
 import {
@@ -33,6 +35,17 @@ async function requireUser() {
   return { supabase, user };
 }
 
+/** Whose training session this is: yours, or the client a coach is viewing as (logging for them). */
+async function sessionOwner() {
+  const { supabase, user } = await requireUser();
+  const as = (await cookies()).get(VIEW_AS_COOKIE)?.value;
+  if (as && VIEW_AS_UUID.test(as)) {
+    const { data: me } = await supabase.from("profiles").select("role, status").eq("id", user.id).single();
+    if (me?.role === "coach" && me?.status === "active") return { supabase, user: { id: as } };
+  }
+  return { supabase, user: { id: user.id } };
+}
+
 export type SessionFormState = { errors?: SessionErrors; message?: string };
 
 export async function saveSession(
@@ -42,7 +55,7 @@ export async function saveSession(
   const today = todayISO();
   const v = validateSession(formData, today);
   if (!v.ok) return { errors: v.errors };
-  const { supabase, user } = await requireUser();
+  const { supabase, user } = await sessionOwner();
   const id = String(formData.get("id") ?? "");
   const d = v.data;
 
@@ -98,7 +111,7 @@ export async function deleteSession(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   const week = String(formData.get("week") ?? "");
   if (!UUID.test(id)) redirect("/");
-  const { supabase, user } = await requireUser();
+  const { supabase, user } = await sessionOwner();
   await supabase
     .from("training_sessions")
     .delete()

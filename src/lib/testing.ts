@@ -135,6 +135,18 @@ export const TEST_FIELDS: Record<string, FieldSpec[]> = {
       required: true,
     },
   ],
+  // Staged time to exhaustion, Assault Bike, cadence-led (guided runner: /tests/assault_tte/run)
+  assault_tte: [
+    { key: "tte_s", label: "Time to exhaustion (after warm-up)", unit: "s", min: 30, max: 3600, step: 1, required: true },
+    { key: "final_stage", label: "Final stage reached", unit: "", min: 1, max: 60, step: 1 },
+    { key: "peak_rpm", label: "Peak cadence", unit: "RPM", min: 20, max: 200, step: 0.1 },
+    { key: "max_hr", label: "Max heart rate", unit: "bpm", min: 80, max: 230, step: 1 },
+    { key: "end_rpe", label: "RPE at the end", unit: "/10", min: 1, max: 10, step: 0.5 },
+    { key: "peak_w", label: "Peak watts (console, optional)", unit: "W", min: 50, max: 3000, step: 1 },
+    { key: "start_rpm", label: "Protocol: start cadence", unit: "RPM", min: 20, max: 150, step: 1 },
+    { key: "step_rpm", label: "Protocol: + per stage", unit: "RPM", min: 1, max: 20, step: 1 },
+    { key: "stage_s", label: "Protocol: stage length", unit: "s", min: 30, max: 300, step: 1 },
+  ],
   wingate_30s: [
     {
       key: "peak_w",
@@ -580,6 +592,13 @@ export function derivedFor(
   bodyweight: number | null,
 ): Derived[] {
   const out: Derived[] = [];
+  if (testKey === "assault_tte" && v.tte_s) {
+    out.push({ label: "Time", value: `${Math.floor(v.tte_s / 60)}:${String(Math.round(v.tte_s % 60)).padStart(2, "0")}` });
+    if (v.final_stage) out.push({ label: "Stage", value: String(v.final_stage) });
+    if (v.peak_rpm) out.push({ label: "Peak cadence", value: `${v.peak_rpm} RPM` });
+    if (v.start_rpm && v.step_rpm && v.stage_s)
+      out.push({ label: "Protocol", value: `${v.start_rpm} RPM +${v.step_rpm} every ${v.stage_s === 60 ? "min" : `${v.stage_s}s`}` });
+  }
   if (testKey.endsWith("_3rm") && v.load_kg) {
     const e = e1rmFrom(v.load_kg);
     out.push({ label: "Est. 1RM", value: `${e} kg` });
@@ -716,6 +735,8 @@ export function headlineValue(
           : null;
     case "wingate_30s":
       return v.peak_w != null ? { value: v.peak_w, unit: "W peak" } : null;
+    case "assault_tte":
+      return v.tte_s != null ? { value: Math.round((v.tte_s / 60) * 10) / 10, unit: "min to exhaustion" } : null;
     case "rj_10_5":
       return v.rsi != null ? { value: v.rsi, unit: "RSI" } : null;
   }

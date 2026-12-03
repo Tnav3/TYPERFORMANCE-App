@@ -235,7 +235,7 @@ describe("test categories + Wingate (migration 011)", () => {
       `select mode, category, count(*)::int as n from test_definitions group by 1, 2 order by 1, 2`,
     );
     expect(r.rows).toEqual([
-      { mode: "field", category: "conditioning", n: 5 },
+      { mode: "field", category: "conditioning", n: 6 },
       { mode: "field", category: "power", n: 5 },
       { mode: "field", category: "strength", n: 4 },
       { mode: "forcedecks", category: null, n: 27 }, // 6 here + 21 in migration 101
@@ -258,7 +258,7 @@ describe("test names (migration 012)", () => {
         .replace(/[()\-,]/g, " ")
         .split(/\s+/)
         .filter(Boolean)) {
-        if (/^\d/.test(word) || word === "s" || word === "and") continue; // 3RM, 5, 30 s, "Land and Hold"
+        if (/^\d/.test(word) || word === "s" || word === "and" || word === "to") continue; // 3RM, 5, 30 s, "Land and Hold", "Time to Exhaustion"
         expect(word[0], `${name}: "${word}"`).toBe(word[0].toUpperCase());
       }
     }

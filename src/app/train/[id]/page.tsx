@@ -38,7 +38,7 @@ export default async function WorkoutLogPage({
         </details>
       )}
       {workout.notes && <p className="mb-4 whitespace-pre-line rounded-xl bg-surface-2 p-3 text-sm">{workout.notes}</p>}
-      {!ready && !finished && !locked && !viewAs && workout.workout_date === today && items.length > 0 && <ReadinessCheck />}
+      {!ready && !finished && !locked && workout.workout_date === today && items.length > 0 && <ReadinessCheck athleteId={viewAs ? user!.id : undefined} />}
       {ready && !finished && (
         <p className={`mb-4 rounded-xl border px-3 py-2 text-sm ${readinessTone(ready.score) === "ok" ? "border-ok/50" : readinessTone(ready.score) === "warn" ? "border-warn/50" : "border-brand/50"}`}>
           <span className="font-black">Readiness {ready.score}</span> · {readinessAdvice(ready.score)}

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireFeature } from "@/lib/session";
 import { todayISO } from "@/lib/dates";
@@ -121,9 +122,17 @@ export default async function TestPage({
         <MasTargets testKey={key} values={latest.values} />
       )}
 
+      {key === "assault_tte" && (
+        <Link
+          href="/tests/assault_tte/run"
+          className="mb-4 flex min-h-14 items-center justify-center rounded-2xl bg-brand text-lg font-black uppercase tracking-wide text-white"
+        >
+          Start guided test
+        </Link>
+      )}
       {isField ? (
         <Card className="mb-6">
-          <h2 className="mb-4 text-lg font-black uppercase">Enter result</h2>
+          <h2 className="mb-4 text-lg font-black uppercase">{key === "assault_tte" ? "Or enter a result" : "Enter result"}</h2>
           <TestEntryForm
             testKey={key}
             athleteId={user!.id}

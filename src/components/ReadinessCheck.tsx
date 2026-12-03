@@ -14,7 +14,7 @@ const QUESTIONS = [
 ] as const;
 type Key = (typeof QUESTIONS)[number]["key"];
 
-export function ReadinessCheck() {
+export function ReadinessCheck({ athleteId }: { athleteId?: string } = {}) {
   const router = useRouter();
   const [answers, setAnswers] = useState<Partial<Record<Key, number>>>({});
   const [hours, setHours] = useState("");
@@ -83,6 +83,7 @@ export function ReadinessCheck() {
             const r = await saveReadiness({
               ...(answers as Record<Key, number>),
               sleepHours: hours.trim() ? Number(hours.replace(",", ".")) : null,
+              athleteId,
             });
             if (r.ok) router.refresh();
             else setError(r.error);

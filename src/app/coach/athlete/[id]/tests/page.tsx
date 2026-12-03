@@ -364,6 +364,13 @@ export default async function CoachAthleteTests({
         )}
       </Card>
 
+      <a
+        href={`/tests/assault_tte/run?athlete=${id}`}
+        className="mb-6 flex min-h-12 items-center justify-between rounded-2xl border border-brand/50 bg-brand/10 px-4 font-bold"
+      >
+        <span>Run guided test: Staged time to exhaustion (Assault Bike)</span>
+        <span aria-hidden>→</span>
+      </a>
       <h2 className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted">
         History by test
       </h2>
