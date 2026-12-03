@@ -17,6 +17,7 @@ import { saveRounds, swapExercise } from "@/app/train/actions";
 import { SWAP_REASONS, type Circuit } from "@/lib/programming/types";
 import { CircuitTimer, circuitSummary } from "@/components/CircuitTimer";
 import { beep, keepAwake, unlockAudio } from "@/lib/sound";
+import { dequeue, enqueue, isOffline, readQueue, setKey, type QueuedSet } from "@/lib/set-queue";
 import { ArrowLeftRight, Info, PlayCircle } from "lucide-react";
 import {
   finishWorkout,
@@ -83,7 +84,7 @@ export interface LoggerBlock {
 }
 
 
-type SaveState = "idle" | "saving" | "error";
+type SaveState = "idle" | "saving" | "error" | "queued";
 
 export function WorkoutLogger({
   workoutId,
@@ -222,13 +223,63 @@ export function WorkoutLogger({
   const update = (itemId: string, fn: (i: LoggerItem) => LoggerItem) =>
     setBlocks((bs) => bs.map((b) => ({ ...b, items: b.items.map((i) => (i.id === itemId ? fn(i) : i)) })));
 
+  // Every set goes on the phone first, then to the server. No signal = it waits on the
+  // phone ("queued") and is sent automatically when the connection is back.
+  async function send(q: QueuedSet): Promise<"idle" | "error" | "queued"> {
+    try {
+      const r = await logSet({ workoutId: q.workoutId, athleteId: q.athleteId, itemId: q.itemId, setNo: q.setNo, done: q.done, values: q.values, asTest: q.asTest });
+      dequeue(q); // saved, or refused for good (that one needs a manual retry)
+      return r.ok ? "idle" : "error";
+    } catch (e) {
+      if (isOffline(e)) return "queued";
+      dequeue(q);
+      return "error";
+    }
+  }
+
   async function saveSet(item: LoggerItem, s: LoggerSet) {
-    const key = `${item.id}:${s.setNo}`;
+    const key = setKey(item.id, s.setNo);
     setStatus((st) => ({ ...st, [key]: "saving" }));
     const values = Object.fromEntries(item.fields.map((f) => [f.key, (s.v[f.key] ?? "").trim() || (s.hint[f.key] ?? "")]));
-    const r = await logSet({ workoutId, athleteId, itemId: item.id, setNo: s.setNo, done: s.done, values, asTest: asTest[item.id] ?? false });
-    setStatus((st) => ({ ...st, [key]: r.ok ? "idle" : "error" }));
+    const q: QueuedSet = { workoutId, athleteId, itemId: item.id, setNo: s.setNo, done: s.done, values, asTest: asTest[item.id] ?? false, at: Date.now() };
+    if (!readOnly) enqueue(q);
+    const r = await send(q);
+    setStatus((st) => ({ ...st, [key]: r }));
   }
+
+  // Send anything waiting on the phone: on open, when the signal returns, and every 20 s
+  const flushing = useRef(false);
+  const flush = useCallback(async (fromEarlier = false) => {
+    if (flushing.current || readOnly) return;
+    const waiting = Object.values(readQueue(workoutId, athleteId));
+    if (!waiting.length) return;
+    flushing.current = true;
+    let sent = 0;
+    for (const q of waiting.sort((a, b) => a.at - b.at)) {
+      const r = await send(q);
+      if (r === "queued") break; // still offline: try again later
+      sent++;
+      setStatus((st) => ({ ...st, [setKey(q.itemId, q.setNo)]: r }));
+    }
+    flushing.current = false;
+    // Sets queued before the app was closed aren't in this page's data yet
+    if (sent && fromEarlier) router.refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workoutId, athleteId, readOnly]);
+  const queuedCount = Object.values(status).filter((v) => v === "queued").length;
+  useEffect(() => {
+    void flush(true);
+    const on = () => void flush();
+    const vis = () => document.visibilityState === "visible" && void flush();
+    window.addEventListener("online", on);
+    document.addEventListener("visibilitychange", vis);
+    const t = setInterval(on, 20000);
+    return () => {
+      window.removeEventListener("online", on);
+      document.removeEventListener("visibilitychange", vis);
+      clearInterval(t);
+    };
+  }, [flush]);
 
   function toggleSet(item: LoggerItem, setNo: number) {
     if (readOnly) return;
@@ -280,8 +331,14 @@ export function WorkoutLogger({
     saveItemLog({ workoutId, athleteId, itemId: item.id, done: next });
   }
 
-  function finish(fd: FormData) {
+  async function finish(fd: FormData) {
     setFinishErr(null);
+    await flush();
+    const waiting = Object.keys(readQueue(workoutId, athleteId)).length;
+    if (waiting) {
+      setFinishErr(`${waiting} set${waiting === 1 ? " is" : "s are"} still saved on your phone only. Finish once you have signal so nothing is lost.`);
+      return;
+    }
     if (!Number(fd.get("rpe"))) {
       setFinishErr("Slide to rate how hard the session was.");
       return;
@@ -615,15 +672,18 @@ export function WorkoutLogger({
                                   : s.done
                                     ? "border-ok bg-ok text-white"
                                     : "border-line text-muted active:scale-95"
-                              } ${st === "saving" ? "opacity-70" : ""}`}
+                              } ${st === "saving" ? "opacity-70" : ""} ${st === "queued" ? "ring-2 ring-warn ring-offset-2 ring-offset-ink" : ""}`}
                             >
                               {st === "error" ? <RotateCcw size={20} /> : <Check size={22} strokeWidth={3} />}
                             </button>
                           </div>
                         );
                       })}
+                      {Object.entries(status).some(([k, v]) => k.startsWith(it.id) && v === "queued") && (
+                        <p className="text-xs text-warn">No signal: saved on your phone. It sends by itself when you&apos;re back online.</p>
+                      )}
                       {Object.entries(status).some(([k, v]) => k.startsWith(it.id) && v === "error") && (
-                        <p className="text-xs text-brand">Not saved (no connection?). Tap the red button to retry.</p>
+                        <p className="text-xs text-brand">Not saved. Tap the red button to try again.</p>
                       )}
                       {!readOnly && (
                         <button type="button" onClick={() => addSet(it)} className="min-h-11 text-sm font-bold text-muted">
@@ -721,6 +781,11 @@ export function WorkoutLogger({
       {/* Bottom bar: Back · Timers · Next */}
       {view === "focus" && !embedded && (
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-ink/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur">
+          {queuedCount > 0 && (
+            <p role="status" className="mx-auto mb-2 max-w-md rounded-lg bg-warn/15 px-3 py-1.5 text-center text-xs font-bold text-warn">
+              {queuedCount} set{queuedCount === 1 ? "" : "s"} waiting for signal · saved on your phone
+            </p>
+          )}
           <div className="mx-auto grid max-w-md grid-cols-[1fr_auto_1fr] items-center gap-2">
             <button type="button" onClick={() => go(idx - 1)} disabled={idx === 0} className="flex min-h-12 items-center gap-1 rounded-xl px-2 font-bold text-muted disabled:opacity-30">
               <ChevronLeft size={20} /> Back

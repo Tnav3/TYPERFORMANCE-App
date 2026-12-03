@@ -9,6 +9,8 @@ export const CHANGELOG: Release[] = [
     version: "0.9.0",
     date: "2026-11-25",
     items: [
+      { who: "client", text: "No signal at the gym? Ticked sets are now kept on your phone and sent by themselves when you're back online, even if you close the app. A note shows how many are waiting, and Finish waits until they've gone through so nothing is lost." },
+      { who: "client", text: "The bottom bar now keeps the section you're in lit up on inner pages too." },
       { who: "client", text: "Workouts: your screen now stays on while you log, and the rest timer beeps at 3-2-1 and when rest is up (iPhones included)." },
       { who: "client", text: "On slow gym wifi the app now shows it's working: a thin bar at the top while a page loads, and the button you tapped dims until the save is done, so nothing gets saved twice." },
       { who: "client", text: "Home shows a workout from the last 3 days that wasn't done, so you can do it or move it. Progress now links to tests, bodyweight, photos, leaderboards and trophies, and has a search box once you've logged more than 8 exercises." },
