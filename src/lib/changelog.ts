@@ -9,6 +9,7 @@ export const CHANGELOG: Release[] = [
     version: "0.9.0",
     date: "2026-11-25",
     items: [
+      { who: "coach", text: "Fixed: tapping Got it on a help tip while viewing as a client showed an error. Tips no longer show to you in that view." },
       { who: "coach", text: "View as client now lets you log for them: their workout (as before), the pre-workout readiness check, and their weekly training sessions (add, edit, delete). Finishing a workout for a client now also adds it to their weekly load, which it silently didn't before. Profile, check-in and everything else stay read-only." },
       { who: "client", text: "New test: Staged time to exhaustion on the Assault Bike. The app runs it for you: safety check, a 6-minute structured warm-up, then a target RPM that starts at 60 and goes up 10 every 2 minutes, with beeps and a countdown. Tap Stop when you can't hold it, and your time, stage and peak cadence are saved. Connect a heart-rate strap to record your max heart rate." },
       { who: "coach", text: "Run the Assault Bike time-to-exhaustion test for a client in person from their Tests page (Run guided test). You can change the warm-up, start RPM, step per stage, stage length and stop rule for everyone. Each result keeps the protocol it used." },

@@ -31,7 +31,8 @@ export function FirstTimeTip({
             type="button"
             onClick={() => {
               setOpen(false);
-              startTransition(() => dismissTip(tipKey));
+              // Hidden straight away; if saving fails it just shows again next visit.
+              startTransition(() => dismissTip(tipKey).catch(() => {}));
             }}
             className="mt-3 min-h-10 rounded-lg bg-brand px-4 text-sm font-extrabold uppercase tracking-wide text-white"
           >

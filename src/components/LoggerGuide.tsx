@@ -50,7 +50,7 @@ export function LoggerGuide() {
 
   const done = useCallback(() => {
     setSteps([]);
-    dismissTip("logger");
+    dismissTip("logger").catch(() => {});
   }, []);
 
   useEffect(() => {
