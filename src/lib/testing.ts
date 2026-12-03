@@ -597,7 +597,7 @@ export function derivedFor(
     if (v.final_stage) out.push({ label: "Stage", value: String(v.final_stage) });
     if (v.peak_rpm) out.push({ label: "Peak cadence", value: `${v.peak_rpm} RPM` });
     if (v.start_rpm && v.step_rpm && v.stage_s)
-      out.push({ label: "Protocol", value: `${v.start_rpm} RPM +${v.step_rpm} every ${v.stage_s === 60 ? "min" : `${v.stage_s}s`}` });
+      out.push({ label: "Protocol", value: `${v.start_rpm} RPM +${v.step_rpm} every ${v.stage_s % 60 === 0 ? (v.stage_s === 60 ? "min" : `${v.stage_s / 60} min`) : `${v.stage_s}s`}` });
   }
   if (testKey.endsWith("_3rm") && v.load_kg) {
     const e = e1rmFrom(v.load_kg);

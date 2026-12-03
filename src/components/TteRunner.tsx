@@ -173,7 +173,7 @@ export function TteRunner({
           </ol>
           <h2 className="mb-1 mt-4 text-xs font-semibold uppercase tracking-widest text-muted">Test</h2>
           <p className="text-sm">
-            Start at <b>{protocol.start_rpm} RPM</b>, then <b>+{protocol.step_rpm} RPM every {protocol.stage_s === 60 ? "minute" : `${protocol.stage_s} s`}</b>. Keep the console on RPM and hold the target.
+            Start at <b>{protocol.start_rpm} RPM</b>, then <b>+{protocol.step_rpm} RPM every {protocol.stage_s % 60 === 0 ? (protocol.stage_s === 60 ? "minute" : `${protocol.stage_s / 60} minutes`) : `${protocol.stage_s} s`}</b>. Keep the console on RPM and hold the target.
           </p>
           <p className="mt-2 text-sm">
             <b>The test ends</b> when you can&apos;t stay within {protocol.drop_rpm} RPM of the target for {protocol.drop_s} seconds, or you choose to stop. Then tap <b>Stop</b>.

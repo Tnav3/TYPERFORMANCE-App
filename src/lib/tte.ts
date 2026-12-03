@@ -1,7 +1,8 @@
 // Staged time-to-exhaustion test (Assault Bike, cadence-led).
-// Structured warm-up, then 1-min stages that add a set RPM each stage until the athlete
-// can't hold the target. 1-min stages and an 8–12 min test are what the research
-// supports for incremental tests (Buchfuhrer 1983; Campos et al. 2025, Clinics).
+// Structured warm-up, then stages that add a set RPM each stage until the athlete
+// can't hold the target. Default (coach's choice): 60 RPM, +10 RPM every 2 min.
+// Research favours 1-min stages and an 8–12 min test (Buchfuhrer 1983; Campos et al.
+// 2025, Clinics); the coach can switch to that in the protocol editor.
 // Pure: unit-tested.
 
 export interface WarmupStep {
@@ -33,9 +34,9 @@ export const DEFAULT_TTE: TteProtocol = {
     ...pickups(3),
     { s: 60, rpm: 40, label: "Settle and breathe" },
   ],
-  start_rpm: 50,
-  step_rpm: 5,
-  stage_s: 60,
+  start_rpm: 60,
+  step_rpm: 10,
+  stage_s: 120,
   drop_rpm: 5,
   drop_s: 10,
 };
