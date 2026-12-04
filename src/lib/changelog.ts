@@ -9,6 +9,8 @@ export const CHANGELOG: Release[] = [
     version: "0.9.0",
     date: "2026-11-25",
     items: [
+      { who: "coach", text: "Copy a block: on a client's Programming page, open a block and tap Copy. Repeat it for the same client, copy it to several clients at once from a start date you pick, or save it to your programs as a template." },
+      { who: "client", text: "More now shows 4 tiles per row, so everything fits on one screen." },
       { who: "client", text: "A tidier Home: what to do now stays at the top, the week, weigh-in and trend now share one card, and team, booking and today's quote sit in a row of small tiles at the bottom. Your player card shows on Home when it goes up; otherwise it's the trophy button at the top." },
       { who: "client", text: "More is now in three groups (Training, Body & food, You) so things are quicker to find." },
       { who: "coach", text: "Client overview: who they are and their status light come first; the shortcut chips that repeated tabs (Competitions, Mobility screen, Edit profile) are gone; and Deactivate client now asks you to confirm." },

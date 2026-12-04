@@ -8,7 +8,7 @@ import { addDays, mondayOf } from "@/lib/week";
 import { formatDate } from "@/lib/dates";
 import { formatPrescription, formatSetPlan, itemLabel } from "@/lib/prescription";
 import { BlockDrag, DragCard, DropDay } from "@/components/BlockDrag";
-import { addBlockDay, renameAssignment, setBlockLength, setRevealWeeks, shiftAssignment, swapInAssignment, unassign } from "@/app/coach/workouts/actions";
+import { addBlockDay, copyBlockTo, renameAssignment, saveBlockAsTemplate, setBlockLength, setRevealWeeks, shiftAssignment, swapInAssignment, unassign } from "@/app/coach/workouts/actions";
 
 type Assignment = { id: string; program_name: string; start_date: string; reveal_weeks?: number | null; reveal_weekly?: boolean | null };
 type W = { id: string; workout_date: string; title: string };
@@ -70,6 +70,11 @@ export async function BlockOverview({
     ordered.find((a) => status(a) === "next") ??
     ordered[ordered.length - 1];
   const r = range.get(pick.id) ?? { from: pick.start_date, to: pick.start_date };
+
+  // For "Copy": active clients, and a default start right after this block ends (same weekday, so days line up)
+  const { data: clients } = await supabase.from("profiles").select("id, full_name").eq("role", "athlete").eq("status", "active").order("full_name");
+  const blockWeeks = Math.max(1, Math.ceil((Date.parse(r.to) - Date.parse(pick.start_date)) / (7 * 86400000) + 1 / 7));
+  const nextStart = addDays(pick.start_date, blockWeeks * 7);
 
   const [{ data: ws }, { data: logs }] = await Promise.all([
     supabase.from("workouts").select("id, workout_date, title").eq("assignment_id", pick.id).eq("athlete_id", athleteId).order("workout_date").order("position"),
@@ -241,6 +246,37 @@ export async function BlockOverview({
               </div>
             </details>
           )}
+          <details data-popover className="relative">
+            <summary className="flex min-h-10 cursor-pointer list-none items-center rounded-xl border border-line bg-surface-2 px-3 font-bold">Copy</summary>
+            <div className="absolute right-0 z-30 mt-2 max-h-[75vh] w-[min(92vw,360px)] space-y-4 overflow-y-auto rounded-2xl border border-line bg-surface p-3 shadow-2xl">
+              <form action={copyBlockTo} className="space-y-2">
+                <input type="hidden" name="assignment_id" value={pick.id} />
+                <input type="hidden" name="back" value={`${back}?block=${pick.id}`} />
+                <p className="text-sm font-bold">Copy this block to</p>
+                <div className="max-h-48 space-y-1 overflow-y-auto rounded-xl border border-line p-2">
+                  {(clients ?? []).map((c) => (
+                    <label key={c.id} className="flex min-h-9 items-center gap-2 text-sm">
+                      <input type="checkbox" name="athlete" value={c.id} defaultChecked={c.id === athleteId} className="size-4 accent-[var(--color-brand)]" />
+                      {c.full_name ?? "Client"}{c.id === athleteId ? " (this client: repeat it)" : ""}
+                    </label>
+                  ))}
+                </div>
+                <label className="block text-xs text-muted">
+                  Starting
+                  <input type="date" name="start" required defaultValue={nextStart} className={input} />
+                </label>
+                <p className="text-xs text-muted">Start on the same weekday as this block ({DAYS[(new Date(pick.start_date + "T00:00:00Z").getUTCDay() + 6) % 7]}) to keep every session on its day. Logs aren&apos;t copied, and each copy is theirs to edit.</p>
+                <button className="min-h-10 w-full rounded-xl bg-brand text-xs font-extrabold uppercase text-white">Copy block</button>
+              </form>
+              <form action={saveBlockAsTemplate} className="space-y-2 border-t border-line pt-3">
+                <input type="hidden" name="assignment_id" value={pick.id} />
+                <input type="hidden" name="back" value={`${back}?block=${pick.id}`} />
+                <p className="text-sm font-bold">Or save it as a template</p>
+                <input name="name" defaultValue={pick.program_name} required minLength={2} maxLength={80} className={input} aria-label="Template name" />
+                <button className="min-h-10 w-full rounded-xl border border-line bg-surface-2 text-xs font-extrabold uppercase">Save to my programs</button>
+              </form>
+            </div>
+          </details>
           <details data-popover className="relative">
             <summary className="flex min-h-10 cursor-pointer list-none items-center rounded-xl border border-line bg-surface-2 px-3 font-bold">Move / rename</summary>
             <div className="absolute right-0 z-30 mt-2 w-[min(92vw,340px)] space-y-3 rounded-2xl border border-line bg-surface p-3 shadow-2xl">

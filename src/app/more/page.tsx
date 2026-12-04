@@ -77,17 +77,17 @@ export default async function MorePage() {
               <h2 id={`more-${g.key}`} className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted">
                 {g.title}
               </h2>
-              <div className="grid grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-4 gap-2">
                 {g.items.map((i) => {
                   const Icon = ICONS[i.icon];
                   return (
                     <Link
                       key={i.href}
                       href={i.href}
-                      className="relative flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl border border-line bg-surface-2 p-2 text-center active:bg-surface"
+                      className="relative flex min-h-[5.25rem] flex-col items-center justify-center gap-1.5 rounded-2xl border border-line bg-surface-2 px-1 py-2 text-center active:bg-surface"
                     >
-                      <Icon size={24} className="text-brand" />
-                      <span className="text-sm font-bold leading-tight">{i.label}</span>
+                      <Icon size={22} className="text-brand" />
+                      <span className="text-xs font-bold leading-tight">{i.label}</span>
                       {i.badge ? <span className="absolute right-2 top-2 min-w-5 rounded-full bg-brand px-1.5 text-center text-[10px] font-black leading-5 text-white">{i.badge}</span> : null}
                     </Link>
                   );

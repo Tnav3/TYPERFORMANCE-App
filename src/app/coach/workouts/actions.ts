@@ -284,3 +284,38 @@ export async function setBlockLength(fd: FormData) {
   }
   go(`${back}${sep}length=${weeks}`);
 }
+
+/** Copy a client's block to one or more clients (this one included), starting on a chosen date. */
+export async function copyBlockTo(fd: FormData) {
+  const supabase = await coachOnly();
+  const id = String(fd.get("assignment_id") ?? "");
+  const back = safePath(fd.get("back"), "/coach");
+  const start = String(fd.get("start") ?? "");
+  const to = [...new Set(fd.getAll("athlete").map(String))].filter((x) => UUID.test(x)).slice(0, 50);
+  if (!UUID.test(id)) go(back);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(start)) go(back, "Pick a start date.");
+  if (!to.length) go(back, "Tick at least one client to copy it to.");
+  let done = 0;
+  for (const athlete of to) {
+    const { error } = await supabase.rpc("copy_assignment_to", { p_assignment: id, p_athlete: athlete, p_start: start });
+    if (error) go(back, done ? `Copied to ${done}, then stopped: ${friendly(error.message)}` : friendly(error.message));
+    done++;
+  }
+  const sep = back.includes("?") ? "&" : "?";
+  go(`${back}${sep}copied=${done}`);
+}
+
+/** Save a client's block as a program template in your library, to reuse with anyone. */
+export async function saveBlockAsTemplate(fd: FormData) {
+  const supabase = await coachOnly();
+  const id = String(fd.get("assignment_id") ?? "");
+  const back = safePath(fd.get("back"), "/coach");
+  const name = str(fd.get("name"), 80);
+  if (!UUID.test(id)) go(back);
+  if (!name || name.length < 2) go(back, "Give the template a name (2–80 characters).");
+  const { data, error } = await supabase.rpc("save_assignment_as_program", { p_assignment: id, p_name: name });
+  if (error) go(back, friendly(error.message));
+  const r = data as { program: string; skipped: number };
+  const sep = back.includes("?") ? "&" : "?";
+  go(`${back}${sep}template=${r.program}&skipped=${r.skipped}`);
+}

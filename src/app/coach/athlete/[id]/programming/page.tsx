@@ -22,7 +22,7 @@ export default async function ClientProgrammingPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string; removed?: string; swapped?: string; shifted?: string; block?: string; length?: string; kept?: string }>;
+  searchParams: Promise<{ error?: string; copied?: string; template?: string; skipped?: string; removed?: string; swapped?: string; shifted?: string; block?: string; length?: string; kept?: string }>;
 }) {
   const { supabase } = await requireState(["coach"]);
   const { id } = await params;
@@ -72,6 +72,13 @@ export default async function ClientProgrammingPage({
         <Alert tone="ok">
           Block is now {sp.length} week{sp.length === "1" ? "" : "s"}.
           {sp.kept ? ` ${sp.kept} logged or past session${sp.kept === "1" ? "" : "s"} after the new end stayed put.` : ""}
+        </Alert>
+      )}
+      {sp.copied && <Alert tone="ok">Block copied to {sp.copied} client{sp.copied === "1" ? "" : "s"}.</Alert>}
+      {sp.template && (
+        <Alert tone="ok">
+          Saved to your programs.{sp.skipped && sp.skipped !== "0" ? ` ${sp.skipped} extra workout${sp.skipped === "1" ? "" : "s"} on an already-used day were left out.` : ""}{" "}
+          <Link href={`/coach/programs/${sp.template}`} className="font-bold underline">Open the template →</Link>
         </Alert>
       )}
       {sp.removed && <Alert tone="ok">Removed {sp.removed} upcoming workouts. Past and logged ones are kept.</Alert>}
