@@ -78,6 +78,16 @@ export function ChatThread({
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [reactFor, setReactFor] = useState<string | null>(null);
   const [markup, setMarkup] = useState<ChatMessage | null>(null);
+  // Coach: saved quick replies (migration 121), tap to drop into the box
+  const [replies, setReplies] = useState<{ id: string; label: string; body: string }[]>([]);
+  useEffect(() => {
+    if (!isCoach) return;
+    supabase
+      .from("quick_replies")
+      .select("id, label, body")
+      .order("sort")
+      .then(({ data }) => setReplies((data ?? []) as { id: string; label: string; body: string }[]));
+  }, [isCoach, supabase]);
   const [rec, setRec] = useState<{ start: number; mr: MediaRecorder; chunks: Blob[] } | null>(null);
   const [now, setNow] = useState(Date.now());
   const fileRef = useRef<HTMLInputElement>(null);
@@ -413,7 +423,25 @@ export function ChatThread({
           </button>
         </div>
       ) : (
-        <form onSubmit={send} className="sticky bottom-0 flex items-end gap-1.5 bg-ink pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2">
+        <div className="sticky bottom-0 bg-ink">
+        {isCoach && replies.length > 0 && (
+          <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pt-2" aria-label="Quick replies">
+            {replies.map((r) => (
+              <button
+                key={r.id}
+                type="button"
+                disabled={!!sending}
+                onClick={() => setText((t) => (t.trim() ? `${t.trimEnd()} ${r.body}` : r.body))}
+                className="min-h-9 shrink-0 rounded-full border border-line bg-surface px-3 text-xs font-bold disabled:opacity-50"
+                title={r.body}
+              >
+                {r.label}
+              </button>
+            ))}
+            <a href="/coach/messages#quick-replies" className="flex min-h-9 shrink-0 items-center px-2 text-xs text-muted underline">Edit</a>
+          </div>
+        )}
+        <form onSubmit={send} className="flex items-end gap-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2">
           <input
             ref={fileRef}
             type="file"
@@ -451,6 +479,7 @@ export function ChatThread({
             </button>
           )}
         </form>
+        </div>
       )}
       {error && <p className="mt-1 text-sm text-brand">{error}</p>}
 

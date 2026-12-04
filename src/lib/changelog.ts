@@ -9,6 +9,9 @@ export const CHANGELOG: Release[] = [
     version: "0.9.0",
     date: "2026-11-25",
     items: [
+      { who: "coach", text: "Automatic messages in programs and protocols: in any program, add messages for a week, day and time (with an optional form). When it goes on a client's calendar they're scheduled from its start date; removing the block's upcoming workouts removes them too." },
+      { who: "coach", text: "Quick replies: tap a saved answer above the chat box to drop it in. Edit your list under Messages. You also get a nudge when client messages have waited too long (24 h by default, change it under Messages)." },
+      { who: "coach", text: "After-a-fight automations now also fire from fights logged in My fights, not only the fight date on the profile." },
       { who: "coach", text: "Copy a block: on a client's Programming page, open a block and tap Copy. Repeat it for the same client, copy it to several clients at once from a start date you pick, or save it to your programs as a template." },
       { who: "client", text: "More now shows 4 tiles per row, so everything fits on one screen." },
       { who: "client", text: "A tidier Home: what to do now stays at the top, the week, weigh-in and trend now share one card, and team, booking and today's quote sit in a row of small tiles at the bottom. Your player card shows on Home when it goes up; otherwise it's the trophy button at the top." },

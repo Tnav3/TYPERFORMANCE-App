@@ -78,3 +78,39 @@ export async function sendNow(fd: FormData) {
   const { error } = await supabase.from("messages").insert(people!.map((p) => ({ athlete_id: p.id, body })));
   go(error ? friendly(error.message) : undefined);
 }
+
+const QR = "/coach/messages#quick-replies";
+function goQr(error?: string): never {
+  revalidatePath("/coach/messages");
+  redirect(error ? `/coach/messages?error=${encodeURIComponent(error)}#quick-replies` : QR);
+}
+
+/** Save a quick reply (new, or edit an existing one). */
+export async function saveQuickReply(fd: FormData) {
+  const supabase = await coachOnly();
+  const id = String(fd.get("id") ?? "");
+  const label = str(fd.get("label"), 40);
+  const body = str(fd.get("body"), 1000);
+  if (!label || !body) goQr("A quick reply needs a short label and the text.");
+  const row = { label, body };
+  const { error } = UUID.test(id)
+    ? await supabase.from("quick_replies").update(row).eq("id", id)
+    : await supabase.from("quick_replies").insert({ ...row, sort: 1000 });
+  goQr(error ? friendly(error.message) : undefined);
+}
+
+export async function deleteQuickReply(fd: FormData) {
+  const supabase = await coachOnly();
+  const id = String(fd.get("id") ?? "");
+  if (UUID.test(id)) await supabase.from("quick_replies").delete().eq("id", id);
+  goQr();
+}
+
+/** How long a client's message can wait before you get a nudge ("" = off). */
+export async function setUnreadNudge(fd: FormData) {
+  const supabase = await coachOnly();
+  const h = int(fd.get("hours"));
+  const hours = h && h >= 1 && h <= 168 ? h : null;
+  const { error } = await supabase.from("app_settings").update({ unread_nudge_hours: hours }).eq("id", true);
+  goQr(error ? friendly(error.message) : undefined);
+}

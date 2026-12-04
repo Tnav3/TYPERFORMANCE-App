@@ -3,7 +3,7 @@ import { requireState } from "@/lib/session";
 import { todayISO } from "@/lib/dates";
 import { scheduleLabel } from "@/lib/programming/schedule";
 import { Alert, BackLink, Card, Heading, Screen } from "@/components/ui";
-import { createScheduled, deleteScheduled, sendNow, setScheduledActive } from "./actions";
+import { createScheduled, deleteQuickReply, deleteScheduled, saveQuickReply, sendNow, setScheduledActive, setUnreadNudge } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -43,6 +43,10 @@ export default async function ScheduledMessagesPage({
 }) {
   const { supabase } = await requireState(["coach"]);
   const sp = await searchParams;
+  const [{ data: replies }, { data: settings }] = await Promise.all([
+    supabase.from("quick_replies").select("id, label, body").order("sort").order("created_at"),
+    supabase.from("app_settings").select("unread_nudge_hours").maybeSingle(),
+  ]);
   const [{ data: rows }, { data: groups }, { data: clients }] = await Promise.all([
     supabase
       .from("scheduled_messages")
@@ -155,6 +159,51 @@ export default async function ScheduledMessagesPage({
         ))}
         {list.length === 0 && <p className="text-muted">Nothing scheduled.</p>}
       </div>
+
+      {/* Quick replies + unread nudge (migration 121) */}
+      {replies && (
+        <section id="quick-replies" className="mt-10 scroll-mt-6">
+          <h2 className="mb-1 text-lg font-black uppercase">Quick replies</h2>
+          <p className="mb-3 text-sm text-muted">Tap one above the message box in any chat to drop it in, then edit and send.</p>
+          <div className="space-y-2">
+            {replies.map((r) => (
+              <details key={r.id} className="rounded-xl border border-line bg-surface p-3">
+                <summary className="cursor-pointer text-sm">
+                  <b>{r.label}</b> <span className="text-muted">· {r.body.slice(0, 60)}{r.body.length > 60 ? "…" : ""}</span>
+                </summary>
+                <form action={saveQuickReply} className="mt-2 space-y-2">
+                  <input type="hidden" name="id" value={r.id} />
+                  <input name="label" defaultValue={r.label} maxLength={40} required className={input} aria-label="Label" />
+                  <textarea name="body" defaultValue={r.body} maxLength={1000} rows={3} required className={`${input} py-2`} aria-label="Reply text" />
+                  <div className="flex items-center gap-3">
+                    <button className={smallBtn}>Save</button>
+                    <button formAction={deleteQuickReply} className="text-sm text-muted underline">Delete</button>
+                  </div>
+                </form>
+              </details>
+            ))}
+          </div>
+          <form action={saveQuickReply} className="mt-3 grid gap-2 rounded-xl border border-dashed border-line p-3 sm:grid-cols-[10rem_1fr_auto]">
+            <input name="label" maxLength={40} required placeholder="Label, e.g. Deload" className={input} aria-label="New reply label" />
+            <input name="body" maxLength={1000} required placeholder="The reply text" className={input} aria-label="New reply text" />
+            <button className={smallBtn}>Add</button>
+          </form>
+
+          <form action={setUnreadNudge} className="mt-6 flex flex-wrap items-end gap-2 rounded-xl border border-line bg-surface p-3">
+            <label className="min-w-0 flex-1 text-sm">
+              <span className="font-bold">Nudge me about unanswered messages</span>
+              <span className="block text-xs text-muted">A notification lists who&apos;s waiting. At most every 12 hours.</span>
+              <select name="hours" defaultValue={settings?.unread_nudge_hours ?? ""} className={`${input} mt-1`}>
+                <option value="">Off</option>
+                {[4, 8, 12, 24, 48].map((h) => (
+                  <option key={h} value={h}>After {h} hours</option>
+                ))}
+              </select>
+            </label>
+            <button className={smallBtn}>Save</button>
+          </form>
+        </section>
+      )}
     </Screen>
   );
 }

@@ -1,5 +1,6 @@
 import { formatPrescription, itemLabel } from "@/lib/prescription";
 import Link from "next/link";
+import { ProgramMessages } from "@/components/ProgramMessages";
 import { notFound } from "next/navigation";
 import { requireState } from "@/lib/session";
 import { todayISO } from "@/lib/dates";
@@ -253,6 +254,8 @@ export default async function ProgramPage({
           </section>
         ))}
       </div>
+
+      <ProgramMessages supabase={supabase} programId={program.id} weeks={program.weeks} />
 
       {/* Swap */}
       {usedExercises.length > 0 && (
