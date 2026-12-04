@@ -9,6 +9,8 @@ export const CHANGELOG: Release[] = [
     version: "0.9.0",
     date: "2026-11-25",
     items: [
+      { who: "coach", text: "Recommended swaps: open any exercise in your library and add your picks for No equipment, Pain / niggle or Any reason, with an optional note. Clients see them first when they swap." },
+      { who: "client", text: "Swapping an exercise now shows your coach's recommended swaps first. Choosing Pain or niggle gives clear guidance on training around it and when to get it checked; No equipment tells you how to keep the session just as hard." },
       { who: "client", text: "No signal at the gym? Ticked sets are now kept on your phone and sent by themselves when you're back online, even if you close the app. A note shows how many are waiting, and Finish waits until they've gone through so nothing is lost." },
       { who: "client", text: "The bottom bar now keeps the section you're in lit up on inner pages too." },
       { who: "client", text: "Workouts: your screen now stays on while you log, and the rest timer beeps at 3-2-1 and when rest is up (iPhones included)." },

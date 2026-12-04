@@ -69,26 +69,45 @@ export interface SwapOption {
   name: string;
   sub: string | null;
   hasVideo: boolean;
+  /** Coach's recommendation: the reason it's for and their note */
+  pick?: { reason: "any" | "equipment" | "pain"; note: string | null };
 }
 
-/** Swap suggestions: same movement pattern, closest first. With a search, any exercise by name. */
-export async function swapOptions(exerciseId: string, reason?: string | null, search?: string): Promise<{ error?: string; data?: { suggested: SwapOption[]; results: SwapOption[] } }> {
+/**
+ * Swap options. Coach's recommended swaps first (for this reason, or for any reason),
+ * then similar ones (same movement pattern, closest first). With a search, any exercise by name.
+ */
+export async function swapOptions(exerciseId: string, reason?: string | null, search?: string): Promise<{ error?: string; data?: { picks: SwapOption[]; suggested: SwapOption[]; results: SwapOption[] } }> {
   if (!UUID.test(exerciseId)) return { error: "Not found." };
   const { supabase } = await signedIn();
   const cols = "id, name, category, subcategory, tags, measure, video_url";
   const { data: ex } = await supabase.from("exercises").select(cols).eq("id", exerciseId).maybeSingle();
   if (!ex) return { error: "Exercise not found." };
   const term = (search ?? "").trim().slice(0, 60).replace(/[%_,()]/g, " ");
-  const [{ data: pool }, { data: found }] = await Promise.all([
+  const [{ data: pool }, { data: found }, { data: picked }] = await Promise.all([
     supabase.from("exercises").select(cols).eq("category", ex.category).eq("active", true).limit(400),
     term.length >= 2
       ? supabase.from("exercises").select(cols).eq("active", true).ilike("name", `%${term}%`).order("name").limit(20)
       : Promise.resolve({ data: [] }),
+    supabase
+      .from("exercise_swaps")
+      .select(`reason, note, sort, swap:exercises!exercise_swaps_swap_id_fkey(${cols}, active)`)
+      .eq("exercise_id", exerciseId)
+      .order("sort"),
   ]);
   const opt = (e: SimilarInput): SwapOption => ({ id: e.id, name: e.name, sub: subLabel(e.category, e.subcategory), hasVideo: !!e.video_url });
+  // Picks for the chosen reason first, then "any reason" ones; "pain" picks only show for pain etc.
+  const rows = ((picked ?? []) as unknown as { reason: "any" | "equipment" | "pain"; note: string | null; swap: (SimilarInput & { active: boolean }) | null }[])
+    .filter((r) => r.swap?.active && (r.reason === "any" || r.reason === reason || !reason))
+    .sort((a, b) => Number(b.reason === reason) - Number(a.reason === reason));
+  const seen = new Set<string>();
+  const picks = rows
+    .filter((r) => !seen.has(r.swap!.id) && seen.add(r.swap!.id))
+    .map((r) => ({ ...opt(r.swap!), pick: { reason: r.reason, note: r.note } }));
   return {
     data: {
-      suggested: rankSimilar(ex as SimilarInput, (pool ?? []) as SimilarInput[], reason).map(opt),
+      picks,
+      suggested: rankSimilar(ex as SimilarInput, (pool ?? []) as SimilarInput[], reason).filter((e) => !seen.has(e.id)).map(opt),
       results: ((found ?? []) as SimilarInput[]).filter((e) => e.id !== exerciseId).map(opt),
     },
   };

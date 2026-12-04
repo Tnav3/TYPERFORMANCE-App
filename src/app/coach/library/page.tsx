@@ -1,4 +1,5 @@
 import { allExerciseRows } from "@/lib/programming/all-exercises";
+import { SwapPicksEditor } from "@/components/SwapPicksEditor";
 import Link from "next/link";
 import { requireState } from "@/lib/session";
 import { getLifts } from "@/lib/lift-data";
@@ -386,6 +387,7 @@ export default async function LibraryPage({
                           <ExerciseFields e={e} lifts={liftOptions} cats={cats} />
                           <button className={`${smallBtn} mt-3`}>Save</button>
                         </form>
+                        <SwapPicksEditor exerciseId={e.id} />
                         <form action={setExerciseActive} className="mt-2">
                           <input type="hidden" name="id" value={e.id} />
                           <input type="hidden" name="active" value={String(!e.active)} />
