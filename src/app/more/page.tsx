@@ -31,6 +31,7 @@ import { todayISO } from "@/lib/dates";
 import { COACHING_ONLY, hasFeature, isProgramOnly } from "@/lib/features";
 import { clientMenu, type MenuIcon } from "@/lib/client/menu";
 import { visibleTabs } from "@/lib/client/tabs";
+import { groupMenu } from "@/lib/client/menu-groups";
 import { ClientTabBar } from "@/components/ClientTabBar";
 import { Heading, Screen, SignOutButton } from "@/components/ui";
 
@@ -70,21 +71,30 @@ export default async function MorePage() {
     <Screen>
       <Heading>More</Heading>
       {items.length > 0 ? (
-        <div className="mb-6 grid grid-cols-3 gap-2.5">
-          {items.map((i) => {
-            const Icon = ICONS[i.icon];
-            return (
-              <Link
-                key={i.href}
-                href={i.href}
-                className="relative flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl border border-line bg-surface-2 p-2 text-center active:bg-surface"
-              >
-                <Icon size={26} className="text-brand" />
-                <span className="text-sm font-bold leading-tight">{i.label}</span>
-                {i.badge ? <span className="absolute right-2 top-2 min-w-5 rounded-full bg-brand px-1.5 text-center text-[10px] font-black leading-5 text-white">{i.badge}</span> : null}
-              </Link>
-            );
-          })}
+        <div className="mb-6 space-y-5">
+          {groupMenu(items).map((g) => (
+            <section key={g.key} aria-labelledby={`more-${g.key}`}>
+              <h2 id={`more-${g.key}`} className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted">
+                {g.title}
+              </h2>
+              <div className="grid grid-cols-3 gap-2.5">
+                {g.items.map((i) => {
+                  const Icon = ICONS[i.icon];
+                  return (
+                    <Link
+                      key={i.href}
+                      href={i.href}
+                      className="relative flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl border border-line bg-surface-2 p-2 text-center active:bg-surface"
+                    >
+                      <Icon size={24} className="text-brand" />
+                      <span className="text-sm font-bold leading-tight">{i.label}</span>
+                      {i.badge ? <span className="absolute right-2 top-2 min-w-5 rounded-full bg-brand px-1.5 text-center text-[10px] font-black leading-5 text-white">{i.badge}</span> : null}
+                    </Link>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
         </div>
       ) : (
         <p className="mb-6 rounded-2xl border border-line bg-surface p-4 text-sm text-muted">Your coach hasn&apos;t switched on any extras yet.</p>

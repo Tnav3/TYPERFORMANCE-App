@@ -1,8 +1,10 @@
-// Client home screen (display only): Today, To do, This week, tab bar.
+// Client home screen (display only). Top: what to do now (today, new notes, to do).
+// Middle: one "This week" card. Bottom: extras as small tiles. Nothing switched on is lost.
 import Link from "next/link";
 import { MiniChart } from "./MiniChart";
 import { Avatar } from "./Avatar";
 import { QuickWeight } from "./QuickWeight";
+import { HomeExtras } from "./HomeExtras";
 import type { ReactNode } from "react";
 import { Bell, Trophy } from "lucide-react";
 import { ClientTabBar } from "@/components/ClientTabBar";
@@ -210,78 +212,64 @@ export function ClientHome(p: HomeProps) {
 
       {p.camp}
 
-      {p.week && (
-        <Link href="/train" className="mb-5 block rounded-2xl border border-line bg-surface p-4">
-          <div className="mb-3 flex items-baseline justify-between">
-            <h2 className="text-xs font-semibold uppercase tracking-widest text-muted">This week</h2>
-            <span className="text-sm">
-              <b className="font-black">{p.week.done}</b>
-              <span className="text-muted"> of {p.week.total} done</span>
-            </span>
-          </div>
-          <div className="grid grid-cols-7 gap-1 text-center">
-            {p.week.days.map((d, i) => (
-              <div key={d.date}>
-                <span className={`block text-[11px] font-bold ${d.date === p.today ? "text-brand" : "text-muted"}`}>{DOW[i]}</span>
-                <span
-                  className={`mx-auto mt-1 flex h-8 w-8 items-center justify-center rounded-full text-xs font-black ${
-                    d.st === "done"
-                      ? "bg-ok text-ink"
-                      : d.st === "missed"
-                        ? "border-2 border-brand/70 text-brand"
-                        : d.st === "planned"
-                          ? "border-2 border-line text-text"
-                          : "text-muted/40"
-                  } ${d.date === p.today ? "ring-2 ring-brand ring-offset-2 ring-offset-surface" : ""}`}
-                >
-                  {d.st === "done" ? "✓" : d.st === "rest" ? "·" : ""}
+      {/* This week: the week strip, today's weigh-in and the trend in one card */}
+      {(p.week || p.weight || p.trend) && (
+        <section className="mb-5 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
+          {p.week && (
+            <Link href="/train" className="block p-4">
+              <div className="mb-3 flex items-baseline justify-between">
+                <h2 className="text-xs font-semibold uppercase tracking-widest text-muted">This week</h2>
+                <span className="text-sm">
+                  <b className="font-black">{p.week.done}</b>
+                  <span className="text-muted"> of {p.week.total} done</span>
                 </span>
               </div>
-            ))}
-          </div>
-        </Link>
-      )}
-
-      {p.weight && <QuickWeight {...p.weight} />}
-
-      {p.team}
-
-      {p.card && <CardStrip card={p.card} />}
-
-      {p.trend && (
-        <Link href="/train/history" className="mb-5 block rounded-2xl border border-line bg-surface p-4">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 className="text-xs font-semibold uppercase tracking-widest text-muted">Your trend</h2>
-            <span className="text-sm font-black">{p.trend.latest}</span>
-          </div>
-          <p className="mt-1 font-extrabold">{p.trend.message ?? `${p.trend.title}: keep logging to see your trend`}</p>
-          <MiniChart points={p.trend.points} kind={p.trend.kind} className="mt-3 !h-14" />
-        </Link>
-      )}
-
-      {p.booking && (
-        <Link href="/book" className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4">
-          <span className="min-w-0">
-            <span className="block font-extrabold">{p.booking.label}</span>
-            {p.booking.cadence && <span className="block text-sm text-muted">Included in your plan: {p.booking.cadence === "per_session" ? "book each session" : `${p.booking.cadence} catch-ups`}</span>}
-          </span>
-          <span className="shrink-0 rounded-xl bg-brand px-4 py-2 text-sm font-extrabold uppercase text-white">Book</span>
-        </Link>
-      )}
-
-      {p.quote && (
-        <figure className="relative mb-5 overflow-hidden rounded-2xl border border-line bg-surface px-4 pb-3.5 pt-4">
-          <span aria-hidden className="pointer-events-none absolute -top-3 right-3 font-serif text-7xl font-black leading-none text-brand/20">&rdquo;</span>
-          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-widest text-muted">Today&apos;s fuel</p>
-          <blockquote className="pr-6 text-base font-bold leading-snug">{p.quote.body}</blockquote>
-          {p.quote.author && (
-            <figcaption className="mt-2 text-xs">
-              <span className="font-black uppercase tracking-wide text-brand">{p.quote.author}</span>
-              {p.quote.source && <span className="text-muted"> · {p.quote.source}</span>}
-            </figcaption>
+              <div className="grid grid-cols-7 gap-1 text-center">
+                {p.week.days.map((d, i) => (
+                  <div key={d.date}>
+                    <span className={`block text-[11px] font-bold ${d.date === p.today ? "text-brand" : "text-muted"}`}>{DOW[i]}</span>
+                    <span
+                      className={`mx-auto mt-1 flex h-8 w-8 items-center justify-center rounded-full text-xs font-black ${
+                        d.st === "done"
+                          ? "bg-ok text-ink"
+                          : d.st === "missed"
+                            ? "border-2 border-brand/70 text-brand"
+                            : d.st === "planned"
+                              ? "border-2 border-line text-text"
+                              : "text-muted/40"
+                      } ${d.date === p.today ? "ring-2 ring-brand ring-offset-2 ring-offset-surface" : ""}`}
+                    >
+                      {d.st === "done" ? "✓" : d.st === "rest" ? "·" : ""}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </Link>
           )}
-        </figure>
+          {p.weight && (
+            <div className="px-4 py-3">
+              <QuickWeight {...p.weight} bare />
+            </div>
+          )}
+          {p.trend && (
+            <Link href="/train/history" className="flex items-center gap-3 px-4 py-3">
+              <span className="min-w-0 flex-1">
+                <span className="flex items-baseline justify-between gap-2">
+                  <span className="truncate text-[11px] font-semibold uppercase tracking-widest text-muted">{p.trend.title}</span>
+                  <span className="shrink-0 text-sm font-black">{p.trend.latest}</span>
+                </span>
+                <span className="block font-extrabold leading-tight">{p.trend.message ?? "Keep logging to see your trend"}</span>
+              </span>
+              <MiniChart points={p.trend.points} kind={p.trend.kind} className="!h-10 !w-16 shrink-0" />
+            </Link>
+          )}
+        </section>
       )}
+
+      {/* The player card only takes space when it has news; otherwise it's the trophy button up top */}
+      {p.card && p.card.overall != null && p.card.seen != null && p.card.overall > p.card.seen && <CardStrip card={p.card} />}
+
+      <HomeExtras team={p.team ?? null} booking={p.booking} quote={p.quote ?? null} />
 
       {p.empty && <p className="rounded-2xl border border-line bg-surface p-4 text-muted">Your coach hasn&apos;t switched on any features for you yet.</p>}
 

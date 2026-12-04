@@ -1,4 +1,4 @@
-import { BellRing, CreditCard, PersonStanding, SlidersHorizontal, Swords, Trophy, UserPen } from "lucide-react";
+import { BellRing, CreditCard, SlidersHorizontal, Trophy } from "lucide-react";
 import { ClientTabs } from "@/components/ClientTabs";
 import { FightCampCard } from "@/components/FightCampCard";
 import { campStatus } from "@/lib/fight-camp";
@@ -177,6 +177,29 @@ export default async function AthleteDetail({
   return (
     <Screen wide>
       <ClientTabs id={id} name={p.full_name ?? p.email} active="overview" />
+      <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-muted">
+            {[
+              p.discipline?.name,
+              p.weight_class &&
+                `${p.weight_class}${limit ? ` (${limit} kg)` : ""}`,
+              p.training_age_years != null &&
+                `${Number(p.training_age_years)} yrs training`,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+          <p className="text-sm text-muted">{p.email}</p>
+        </div>
+        <div className="flex flex-col items-end gap-2">
+          <TrafficLight level={headlineLight.level} size="lg" />
+          <span className="text-xs text-muted">
+            {headlineLight.reasons.join(" · ") || "Last week on track"}
+          </span>
+        </div>
+      </header>
+
       {/* Quick tools: compact chips; panels open only when tapped */}
       <div className="-mt-1 mb-5 flex flex-wrap items-center gap-2">
         <details data-popover className="relative" open={pageError === "feature"}>
@@ -312,39 +335,8 @@ export default async function AthleteDetail({
             </div>
           </details>
         )}
-        <Link href={`/coach/athlete/${id}/fights`} className="flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-sm font-bold">
-          <Swords size={15} /> Competitions
-        </Link>
-        <Link href={`/coach/athlete/${id}/mobility`} className="flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-sm font-bold">
-          <PersonStanding size={15} /> Mobility screen
-        </Link>
-        <Link href={`/coach/athlete/${id}/profile`} className="flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-sm font-bold">
-          <UserPen size={15} /> Edit profile
-        </Link>
       </div>
 
-      <header className="mb-6 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-muted">
-            {[
-              p.discipline?.name,
-              p.weight_class &&
-                `${p.weight_class}${limit ? ` (${limit} kg)` : ""}`,
-              p.training_age_years != null &&
-                `${Number(p.training_age_years)} yrs training`,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
-          <p className="text-sm text-muted">{p.email}</p>
-        </div>
-        <div className="flex flex-col items-end gap-2">
-          <TrafficLight level={headlineLight.level} size="lg" />
-          <span className="text-xs text-muted">
-            {headlineLight.reasons.join(" · ") || "Last week on track"}
-          </span>
-        </div>
-      </header>
       {camp && <div className="max-w-xl"><FightCampCard s={camp} limitKg={limit} coach /></div>}
       {pageError && pageError !== "widgets" && pageError !== "feature" && (
         <p className="mb-3 rounded-xl border border-brand/60 bg-brand/10 px-4 py-3 text-sm font-bold text-brand">{pageError}</p>
@@ -552,22 +544,26 @@ export default async function AthleteDetail({
         );
       })()}
 
-      <form action={setAthleteStatus} className="mb-8">
-        <input type="hidden" name="id" value={id} />
-        <input
-          type="hidden"
-          name="status"
-          value={p.status === "inactive" ? "active" : "inactive"}
-        />
-        <button className="min-h-12 w-full rounded-xl border border-brand/60 text-sm font-extrabold uppercase tracking-wide text-brand">
-          {p.status === "inactive" ? "Reactivate client" : "Deactivate client"}
-        </button>
-        <p className="mt-2 text-center text-xs text-muted">
-          {p.status === "inactive"
-            ? "Reactivating gives them their app back with everything as they left it."
-            : "They lose access to the app, and automations and messages stop. All their data is kept, so you can reactivate them any time."}
-        </p>
-      </form>
+      {p.status === "inactive" ? (
+        <form action={setAthleteStatus} className="mb-8">
+          <input type="hidden" name="id" value={id} />
+          <input type="hidden" name="status" value="active" />
+          <button className="min-h-12 w-full rounded-xl border border-brand/60 text-sm font-extrabold uppercase tracking-wide text-brand">Reactivate client</button>
+          <p className="mt-2 text-center text-xs text-muted">Reactivating gives them their app back with everything as they left it.</p>
+        </form>
+      ) : (
+        <details className="mb-8 text-center">
+          <summary className="inline-flex min-h-10 cursor-pointer list-none items-center text-sm text-muted underline underline-offset-4">Deactivate client…</summary>
+          <form action={setAthleteStatus} className="mx-auto mt-2 max-w-sm rounded-2xl border border-brand/50 bg-brand/5 p-4">
+            <input type="hidden" name="id" value={id} />
+            <input type="hidden" name="status" value="inactive" />
+            <p className="mb-3 text-sm text-muted">
+              They lose access to the app, and automations and messages stop. All their data is kept, so you can reactivate them any time.
+            </p>
+            <button className="min-h-11 w-full rounded-xl border border-brand/60 text-sm font-extrabold uppercase tracking-wide text-brand">Yes, deactivate</button>
+          </form>
+        </details>
+      )}
     </Screen>
   );
 }

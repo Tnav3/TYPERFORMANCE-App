@@ -9,6 +9,9 @@ export const CHANGELOG: Release[] = [
     version: "0.9.0",
     date: "2026-11-25",
     items: [
+      { who: "client", text: "A tidier Home: what to do now stays at the top, the week, weigh-in and trend now share one card, and team, booking and today's quote sit in a row of small tiles at the bottom. Your player card shows on Home when it goes up; otherwise it's the trophy button at the top." },
+      { who: "client", text: "More is now in three groups (Training, Body & food, You) so things are quicker to find." },
+      { who: "coach", text: "Client overview: who they are and their status light come first; the shortcut chips that repeated tabs (Competitions, Mobility screen, Edit profile) are gone; and Deactivate client now asks you to confirm." },
       { who: "coach", text: "Recommended swaps: open any exercise in your library and add your picks for No equipment, Pain / niggle or Any reason, with an optional note. Clients see them first when they swap." },
       { who: "client", text: "Swapping an exercise now shows your coach's recommended swaps first. Choosing Pain or niggle gives clear guidance on training around it and when to get it checked; No equipment tells you how to keep the session just as hard." },
       { who: "client", text: "No signal at the gym? Ticked sets are now kept on your phone and sent by themselves when you're back online, even if you close the app. A note shows how many are waiting, and Finish waits until they've gone through so nothing is lost." },

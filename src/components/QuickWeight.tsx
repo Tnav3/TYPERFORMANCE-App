@@ -6,14 +6,14 @@ import { Scale } from "lucide-react";
 import { quickWeight } from "@/app/train/progress-actions";
 import { actionErrorMessage, needsReload } from "@/lib/action-error";
 
-export function QuickWeight({ today, last, week }: { today: number | null; last: { kg: number; label: string } | null; week: number | null }) {
+export function QuickWeight({ today, last, week, bare }: { today: number | null; last: { kg: number; label: string } | null; week: number | null; bare?: boolean }) {
   const [open, setOpen] = useState(false);
   const [kg, setKg] = useState(today ? String(today) : "");
   const [saved, setSaved] = useState<number | null>(today);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   return (
-    <div className="mb-5 rounded-2xl border border-line bg-surface p-4">
+    <div className={bare ? "" : "mb-5 rounded-2xl border border-line bg-surface p-4"}>
       <div className="flex items-center gap-3">
         <Scale size={20} className="shrink-0 text-muted" />
         <div className="min-w-0 flex-1">
