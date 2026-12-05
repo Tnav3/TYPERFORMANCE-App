@@ -3,7 +3,7 @@ import { requireState } from "@/lib/session";
 import { todayISO } from "@/lib/dates";
 import { scheduleLabel } from "@/lib/programming/schedule";
 import { Alert, BackLink, Card, Heading, Screen } from "@/components/ui";
-import { createScheduled, deleteQuickReply, deleteScheduled, saveQuickReply, sendNow, setScheduledActive, setUnreadNudge } from "./actions";
+import { createScheduled, deleteQuickReply, deleteScheduled, saveQuickReply, sendNow, setInjuryCheckin, setScheduledActive, setUnreadNudge } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +45,7 @@ export default async function ScheduledMessagesPage({
   const sp = await searchParams;
   const [{ data: replies }, { data: settings }] = await Promise.all([
     supabase.from("quick_replies").select("id, label, body").order("sort").order("created_at"),
-    supabase.from("app_settings").select("unread_nudge_hours").maybeSingle(),
+    supabase.from("app_settings").select("*").maybeSingle(),
   ]);
   const [{ data: rows }, { data: groups }, { data: clients }] = await Promise.all([
     supabase
@@ -193,7 +193,7 @@ export default async function ScheduledMessagesPage({
             <label className="min-w-0 flex-1 text-sm">
               <span className="font-bold">Nudge me about unanswered messages</span>
               <span className="block text-xs text-muted">A notification lists who&apos;s waiting. At most every 12 hours.</span>
-              <select name="hours" defaultValue={settings?.unread_nudge_hours ?? ""} className={`${input} mt-1`}>
+              <select name="hours" defaultValue={(settings?.unread_nudge_hours as number | null) ?? ""} className={`${input} mt-1`}>
                 <option value="">Off</option>
                 {[4, 8, 12, 24, 48].map((h) => (
                   <option key={h} value={h}>After {h} hours</option>
@@ -202,6 +202,24 @@ export default async function ScheduledMessagesPage({
             </label>
             <button className={smallBtn}>Save</button>
           </form>
+
+          {settings && "injury_checkin_body" in settings && (
+            <form action={setInjuryCheckin} className="mt-3 space-y-2 rounded-xl border border-line bg-surface p-3">
+              <p className="text-sm font-bold">Injury check-in</p>
+              <p className="text-xs text-muted">
+                When a client ticks &quot;niggle&quot; on their check-in or swaps an exercise for pain, you get a notification straight away and this message goes to them from you.
+                Once per client every 3 days. A pending one shows in the list above, so you can delete it before it sends. <b>{"{first}"}</b> is their first name; <b>{"{note}"}</b> is what they wrote.
+              </p>
+              <select name="minutes" defaultValue={(settings.injury_checkin_minutes as number | null) ?? ""} className={input} aria-label="When to send it">
+                <option value="">Off: just notify me</option>
+                {[1, 5, 15, 30, 60].map((m) => (
+                  <option key={m} value={m}>{m === 1 ? "Straight away" : `${m} minutes after`}</option>
+                ))}
+              </select>
+              <textarea name="body" defaultValue={(settings.injury_checkin_body as string | null) ?? ""} rows={4} maxLength={1000} className={`${input} py-2`} aria-label="Check-in message" />
+              <button className={smallBtn}>Save</button>
+            </form>
+          )}
         </section>
       )}
     </Screen>

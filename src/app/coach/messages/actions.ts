@@ -114,3 +114,14 @@ export async function setUnreadNudge(fd: FormData) {
   const { error } = await supabase.from("app_settings").update({ unread_nudge_hours: hours }).eq("id", true);
   goQr(error ? friendly(error.message) : undefined);
 }
+
+/** Injury check-in (migration 122): how long after a niggle/pain swap, and the wording. */
+export async function setInjuryCheckin(fd: FormData) {
+  const supabase = await coachOnly();
+  const m = int(fd.get("minutes"));
+  const minutes = m && m >= 1 && m <= 240 ? m : null;
+  const body = str(fd.get("body"), 1000);
+  if (minutes && !body) goQr("Write the check-in message, or switch it off.");
+  const { error } = await supabase.from("app_settings").update({ injury_checkin_minutes: minutes, ...(body ? { injury_checkin_body: body } : {}) }).eq("id", true);
+  goQr(error ? friendly(error.message) : undefined);
+}

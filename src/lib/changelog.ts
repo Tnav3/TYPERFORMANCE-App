@@ -9,6 +9,7 @@ export const CHANGELOG: Release[] = [
     version: "0.9.0",
     date: "2026-11-25",
     items: [
+      { who: "coach", text: "Injury check-in: when a client ticks niggle on their weekly check-in or swaps an exercise for pain, you're notified straight away and a check-in message from you goes to them 5 minutes later (asks how it feels out of 10 and offers to modify their sessions). Change the wording, the delay or switch it off under Messages." },
       { who: "coach", text: "Automatic messages in programs and protocols: in any program, add messages for a week, day and time (with an optional form). When it goes on a client's calendar they're scheduled from its start date; removing the block's upcoming workouts removes them too." },
       { who: "coach", text: "Quick replies: tap a saved answer above the chat box to drop it in. Edit your list under Messages. You also get a nudge when client messages have waited too long (24 h by default, change it under Messages)." },
       { who: "coach", text: "After-a-fight automations now also fire from fights logged in My fights, not only the fight date on the profile." },
